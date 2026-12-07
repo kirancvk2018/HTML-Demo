@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cursor AI Quiz — Tokens, Context Windows & Models</title>
+<style>
+:root{--bg:#0b1020;--panel:#141c31;--panel2:#1b2741;--text:#edf2ff;--muted:#a9b6d3;--accent:#7c9cff;--good:#35c58b;--bad:#ff737d;--line:#2b3958}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top right,#1b2b50 0,#0b1020 48%);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.wrap{max-width:900px;margin:36px auto;padding:0 18px}.hero{padding:28px 30px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,#182746,#111a2d);box-shadow:0 18px 50px #0005}
+.eyebrow{color:#a9bcff;text-transform:uppercase;letter-spacing:.13em;font-size:.75rem;font-weight:800}.hero h1{font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.12;margin:10px 0}.hero p{color:var(--muted);max-width:720px;margin:10px 0 0}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.pill{border:1px solid #40527b;background:#172542;color:#dce6ff;border-radius:999px;padding:6px 11px;font-size:.82rem}
+.topline{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:22px 2px 10px;color:var(--muted);font-size:.9rem}.bar{height:8px;background:#26334e;border-radius:99px;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#6d8cff,#9b8cff);transition:width .25s}
+.card{margin-top:18px;padding:26px;border:1px solid var(--line);border-radius:18px;background:#111a2deF;box-shadow:0 14px 35px #0003}
+.qtag{color:#a9bcff;font-size:.8rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.question{font-size:1.25rem;line-height:1.35;margin:10px 0 20px}
+.options{display:grid;gap:11px}.option{width:100%;text-align:left;border:1px solid #344362;background:#18243b;color:var(--text);padding:14px 16px;border-radius:12px;cursor:pointer;font:inherit;transition:.15s}.option:hover:not(:disabled){border-color:var(--accent);background:#202f4e;transform:translateY(-1px)}.option:disabled{cursor:default;opacity:1}.option.correct{border-color:var(--good);background:#12372f}.option.wrong{border-color:var(--bad);background:#3a202c}.letter{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#2a3958;color:#dce6ff;font-weight:800;margin-right:10px;font-size:.85rem}
+.feedback{display:none;margin-top:17px;padding:15px 16px;border-radius:12px;background:#1b2943;border:1px solid var(--line)}.feedback.show{display:block}.feedback strong{display:block;margin-bottom:5px}.feedback p{margin:0;color:#c7d2eb}
+.actions{display:flex;justify-content:space-between;gap:12px;margin-top:20px;align-items:center}.btn{border:0;border-radius:10px;padding:12px 18px;background:var(--accent);color:#081126;font-weight:800;font-size:.95rem;cursor:pointer}.btn:disabled{opacity:.35;cursor:not-allowed}.subtle{background:#263653;color:#e6edff}.result{text-align:center;padding:28px}.score{font-size:3.3rem;font-weight:900;color:#a9bcff;line-height:1.1}.result h2{margin:10px 0}.result p{color:var(--muted)}.review{text-align:left;margin-top:24px}.review details{background:#18243b;border:1px solid var(--line);padding:12px 15px;border-radius:10px;margin:9px 0}.review summary{cursor:pointer;font-weight:700}.note{font-size:.84rem;color:var(--muted);margin:20px 2px}.note a{color:#a9bcff}.hide{display:none!important}
+@media(max-width:600px){.wrap{margin:16px auto}.hero,.card{padding:20px}.actions{align-items:stretch}.btn{flex:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">Interactive knowledge challenge</div>
+    <h1>Tokens, Context Windows & AI Models in Cursor</h1>
+    <p>12 scenario-based questions designed to test whether you can reason about tokens, context limits, model selection and real coding workflows—not just memorize definitions.</p>
+    <div class="meta"><span class="pill">12 questions</span><span class="pill">4 options each</span><span class="pill">Instant explanations</span><span class="pill">Self-scoring</span></div>
+  </header>
+
+  <div id="quiz">
+    <div class="topline"><span id="progressText">Question 1 of 12</span><span id="scoreText">Score: 0</span></div>
+    <div class="bar"><div class="fill" id="progress"></div></div>
+    <main class="card">
+      <div class="qtag" id="category">Token fundamentals</div>
+      <div class="question" id="question"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback" aria-live="polite"><strong id="feedbackTitle"></strong><p id="feedbackText"></p></div>
+      <div class="actions"><button class="btn subtle" id="restartTop" type="button">Restart</button><button class="btn" id="next" type="button" disabled>Next question →</button></div>
+    </main>
+  </div>
+  <section id="result" class="card result hide"></section>
+  <p class="note"><strong>Trainer note:</strong> Model names, availability, context limits and plan access in Cursor can change and may vary by account. Treat the model examples in this quiz as a learning snapshot, not a guarantee that every model appears in every workspace. Check <a href="https://cursor.com/docs/models-and-pricing" target="_blank" rel="noopener">Cursor's live Models & Pricing documentation</a> and your own model picker before a session.</p>
+</div>
+<script>
+const questions = [
+{cat:"Token fundamentals",q:"A developer writes: “Fix the bug.” The prompt is only four words, but the Agent reads several files, inspects terminal output and returns a patch. Which statement best explains the token usage?",a:["Only the four words typed by the developer count as tokens.","The prompt, relevant context, tool results and generated response can all contribute to token usage.","Only the final patch counts as tokens.","Tokens are counted per file, not per text or model input."],c:1,e:"Token usage can include the user message, system/developer instructions, included code and files, tool outputs, conversation history, and model-generated output. The visible prompt is only one part of the request."},
+{cat:"Context window",q:"Think of a context window as a workbench. A model has a 200K-token context window. What does that limit describe most accurately?",a:["The maximum number of tokens the model can generate in one answer, always.","The maximum total number of tokens it can consider in a single request, including input and output within the model's applicable limits.","The maximum size of the repository in megabytes.","The maximum number of lines Cursor can index."],c:1,e:"A context window is the model's per-request working capacity. It is not a repository-size limit, and it is not simply the maximum answer length. Input and output budgets both matter."},
+{cat:"Token estimation",q:"You paste 1,000 English words into a model. For a quick rough estimate—not an exact count—which rule of thumb is most useful?",a:["About 100 tokens","About 750 tokens","About 1,300 tokens","Exactly 4,000 tokens"],c:2,e:"A common rough estimate for ordinary English is around 1.3 tokens per word. Actual counts vary with punctuation, code, numbers, language and tokenizer. Use a tokenizer for exact estimates."},
+{cat:"Context pressure",q:"A Cursor Agent has been working for a long time. Its replies become less focused after many logs, code snippets and tool outputs have accumulated. What is the most sensible explanation?",a:["The model's context may be crowded with old or irrelevant material, reducing room for the current task.","The repository has exceeded the model's training data.","The model has forgotten how to write code permanently.","The CPU has run out of tokens."],c:0,e:"Long conversations and large tool outputs consume context. Start a fresh focused task, summarize key decisions, attach only relevant files, or ask the Agent to produce a concise handoff."},
+{cat:"Cursor model selection",q:"You need a quick variable rename across a few files. Which model-selection approach is usually the most efficient starting point?",a:["Always choose the most expensive, highest-reasoning model.","Choose a fast, capable model for the small mechanical edit; escalate only if it struggles.","Choose the model with the largest context window, regardless of task.","Use a long-context model because renaming requires the entire internet."],c:1,e:"Match model capability to task complexity. Fast or lower-cost models are often sufficient for routine edits; reserve stronger reasoning models for architecture, difficult debugging and complex multi-step work."},
+{cat:"Models in Cursor",q:"A team member says, “Cursor only supports one AI model.” Which response is the best correction?",a:["Correct—Cursor is permanently tied to a single model.","Cursor can expose models from multiple providers as well as Cursor's own models; availability depends on plan, settings and time.","Cursor supports only open-source models.","Cursor automatically converts every model into GPT."],c:1,e:"Cursor's model catalogue can include Cursor models and third-party providers such as Anthropic, Google and OpenAI. The exact picker varies by plan, account configuration and current availability."},
+{cat:"Context window comparison",q:"A model picker shows Model A with a 200K context window and Model B with a 1M extended-context option. You need to inspect a very large codebase. What should you conclude?",a:["Model B can always understand every file in the repository without being given the files.","Model B may accommodate more supplied context in one request, but you still need to select and provide relevant material; larger context is not automatic repository understanding.","Model A cannot read code.","The 1M option means one million files, not tokens."],c:1,e:"A larger window increases potential per-request capacity. It does not mean Cursor automatically sends the whole repository, nor does it guarantee better answers. Indexing, retrieval, rules and file selection still matter."},
+{cat:"Token cost",q:"Two model calls receive the same 20,000 input tokens. Model X charges less per million input tokens than Model Y. If all other billing conditions are equal, what happens?",a:["Model X has lower input-token cost for that call.","Model X uses fewer tokens because it is cheaper.","Both calls cost exactly the same.","Model Y gets a larger context window automatically."],c:0,e:"Token count and price per token are different variables. With equal token volume and otherwise equal conditions, the lower input rate produces the lower input charge. Output and cached-token rates may differ too."},
+{cat:"Prompt and context design",q:"Your Agent must update one API endpoint in a large project. Which context strategy is most likely to improve relevance?",a:["Attach every file, every log and the entire project history whether relevant or not.","Provide the endpoint requirements, relevant route/controller, related schema and a concise description of expected behavior.","Send only “fix everything.”","Paste a random large file to fill the context window."],c:1,e:"Relevant, well-scoped context is usually more useful than maximum context. Include the files and constraints that affect the change, plus the expected behavior and tests."},
+{cat:"Model capabilities",q:"You are comparing a fast model, a reasoning-focused model and a long-context model in Cursor. Which statement is most accurate?",a:["Fast, reasoning and context describe different trade-offs; one model may not be best at all three.","The fastest model always produces the most accurate architecture.","The largest context model always has the lowest latency.","Reasoning effort and context window are exactly the same setting."],c:0,e:"Speed, reasoning capability/effort, cost and context capacity are distinct dimensions. Choose based on the task, and verify which controls the selected model actually supports."},
+{cat:"Practical debugging",q:"An Agent says it cannot find a function, even though the function exists somewhere in the repository. What is the best first move?",a:["Immediately switch to the model with the biggest context window.","Point Cursor to the file or symbol, check indexing/ignore settings, and provide a focused reference to the relevant code.","Increase the font size in the editor.","Repeat the same prompt ten times."],c:1,e:"The issue may be context discovery rather than model intelligence. Check whether the file is indexed or ignored, then reference the file or symbol directly and state the expected behavior."},
+{cat:"Putting it together",q:"A task requires understanding a 300-page technical specification, comparing it with several source files and proposing a safe migration. Which plan is strongest?",a:["Use any model, paste everything at once and accept the first answer.","Choose a model with sufficient context and strong reasoning, provide the relevant specification sections and code, ask for a staged analysis, then validate the migration plan.","Use only autocomplete because it has no context limits.","Choose solely by the model's name."],c:1,e:"This task needs both substantial context and careful reasoning. Break it into stages, keep evidence traceable to source files, ask for risks and tests, and validate before making changes."}
+];
+let index=0,score=0,answered=false,answers=[];
+const $=id=>document.getElementById(id);
+function render(){
+ answered=false;
+ const q=questions[index];
+ $("progressText").textContent=`Question ${index+1} of ${questions.length}`;
+ $("scoreText").textContent=`Score: ${score}`;
+ $("progress").style.width=`${index/questions.length*100}%`;
+ $("category").textContent=q.cat;
+ $("question").textContent=q.q;
+ $("options").innerHTML="";
+ $("feedback").classList.remove("show");
+ q.a.forEach((option,i)=>{
+  const b=document.createElement("button");b.className="option";b.type="button";
+  b.innerHTML=`<span class="letter">${String.fromCharCode(65+i)}</span>${option}`;
+  b.addEventListener("click",()=>choose(i));$("options").appendChild(b);
+ });
+ $("next").disabled=true;
+ $("next").textContent=index===questions.length-1?"View my results →":"Next question →";
+}
+function choose(choice){
+ if(answered)return;answered=true;
+ const q=questions[index],correct=choice===q.c;
+ if(correct)score++;
+ answers.push({choice,correct});
+ [...$("options").children].forEach((b,i)=>{
+  b.disabled=true;if(i===q.c)b.classList.add("correct");else if(i===choice)b.classList.add("wrong");
+ });
+ $("feedbackTitle").textContent=correct?"Correct — well reasoned.":"Not quite. Here's the key idea:";
+ $("feedbackTitle").style.color=correct?"#55e0aa":"#ff9299";
+ $("feedbackText").textContent=q.e;
+ $("feedback").classList.add("show");
+ $("scoreText").textContent=`Score: ${score}`;
+ $("next").disabled=false;
+}
+function finish(){
+ $("quiz").classList.add("hide");$("result").classList.remove("hide");
+ const pct=Math.round(score/questions.length*100);
+ let message=pct>=85?"Excellent command of the concepts.":pct>=65?"Good foundation. Review the explanations for the missed questions.":"A useful starting point—review the explanations and try again.";
+ $("result").innerHTML=`<div class="qtag">Your result</div><div class="score">${score}/${questions.length}</div><h2>${pct}% correct</h2><p>${message}</p><button class="btn" id="again">Try again</button><div class="review"><h3>Question review</h3>${questions.map((q,i)=>`<details><summary>${i+1}. ${q.q}</summary><p><strong>Correct answer:</strong> ${q.a[q.c]}</p><p>${q.e}</p></details>`).join("")}</div>`;
+ $("again").addEventListener("click",restart);
+ $("progress").style.width="100%";
+}
+function restart(){index=0;score=0;answers=[];$("result").classList.add("hide");$("quiz").classList.remove("hide");render();window.scrollTo({top:0,behavior:"smooth"});}
+$("next").addEventListener("click",()=>{if(index<questions.length-1){index++;render();}else finish();});
+$("restartTop").addEventListener("click",restart);
+render();
+</script>
+</body>
+</html>
