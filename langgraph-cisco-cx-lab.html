@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LangGraph Lab · CX</title>
+<style>
+:root{--g:#059669;--line:#E1EAE4;--dim:#5B6B72;--red:#DC2626}
+*{box-sizing:border-box}body{margin:0;background:#F6FBF8;color:#0F2A22;font:14px/1.5 system-ui,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:17px;margin:0}main{max-width:1150px;margin:auto;padding:22px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+select,button{font:inherit;padding:9px 13px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit;max-width:100%}
+button{cursor:pointer;font-weight:600}button.primary{background:var(--g);color:#fff;border-color:var(--g)}button:disabled{opacity:.45;cursor:default}
+.board{display:grid;grid-template-columns:1fr 340px;gap:18px;align-items:start}@media(max-width:850px){.board{grid-template-columns:1fr}}
+.node{background:#ECFEFF;border-left:4px solid #0891B2;border-radius:8px;padding:10px 14px;margin:10px 0}
+h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:16px 0 8px}
+.slot{border:2px dashed #CBD9D0;border-radius:8px;min-height:62px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;color:#93A29B;font-size:12px}
+.slot.over{border-color:var(--g);background:#ECFDF5}.slot .card{width:100%;margin:0}
+.slot.ok{border:2px solid var(--g);background:#ECFDF5}.slot.bad{border:2px solid var(--red);background:#FEF2F2}
+.card{background:#F5FAF7;border:1px solid var(--line);border-left:4px solid #7C3AED;border-radius:7px;padding:9px 12px;margin-bottom:8px;cursor:grab;text-align:left;color:#0F2A22}
+.card b{display:block;font-size:13px}.card span{font-size:12px;color:var(--dim)}.card.sel{outline:2px solid var(--g)}
+#tray{min-height:80px}aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}@media(max-width:850px){aside{position:static;max-height:none}}
+pre{background:#0F2A22;color:#E6F4EC;padding:14px;border-radius:8px;overflow:auto;font-size:12.5px}
+[hidden]{display:none!important}
+</style></head><body>
+<header><div><h1>LangGraph Lab · CX</h1><small>5 multiple-choice questions and 3 drag-and-drop scenarios</small></div><div id="stats"></div></header>
+<main>
+<div class="panel"><h2 style="margin:0 0 4px;font-size:19px">Part A · Multiple choice</h2>
+<div id="quiz"></div><button class="primary" id="qsubmit">Submit answers</button> <button id="qretry">Retry</button>
+<p id="qresult" aria-live="polite" style="font-weight:700"></p></div>
+<h2 style="font-size:19px">Part B · Scenarios</h2>
+<div class="panel"><label for="pick">Problem statement </label><select id="pick"></select></div>
+<div id="game">
+<div class="panel"><h2 id="title" style="margin:0 0 6px;font-size:19px"></h2><p id="problem" style="margin:0"></p></div>
+<div class="board"><div class="panel">
+<div class="node"><b>Trigger</b><br><span id="trigger"></span></div>
+<h3>1. Prepare (order matters)</h3><div id="pre"></div>
+<div class="node"><b>Design decision</b><br><span id="decision"></span></div>
+<h3>2. Implement (order matters)</h3><div id="main"></div>
+<h3>3. Production good practice (any order)</h3><div id="extra"></div>
+<div class="node" id="closeBox"><b>Outcome</b><br><span id="close"></span></div>
+<button class="primary" id="submit">Submit solution</button> <button id="reset">Reset board</button>
+<p id="result" aria-live="polite" style="font-weight:700"></p>
+<div id="answer" hidden></div>
+</div>
+<aside class="panel"><h3 style="margin-top:0">Solution cards</h3><p style="font-size:12px;color:var(--dim)">Drag a card, or tap a card and then a slot. Some cards are wrong.</p><div id="tray"></div></aside>
+</div></div></main>
+<script>
+const S=[{"id": "triage", "level": "Scenario", "title": "TAC case triage and routing", "problem": "New support cases arrive as free text. Each must be classified as switching, security or collaboration and sent to the matching specialist node. Unclear cases go to an engineer.", "trigger": "New case: 'Users cannot join Webex meetings'", "decision": "How does the graph choose the next node?", "pre": [{"t": "Define the case state", "d": "Case text, category, confidence and findings."}, {"t": "Write the node functions", "d": "Classify, three specialists and a human queue."}], "main": [{"t": "Add nodes to a StateGraph", "d": "Register every function as a node."}, {"t": "Connect START to classify", "d": "Every case is classified first."}, {"t": "Add a conditional edge", "d": "Route on category; low confidence goes to the human queue."}, {"t": "Compile and invoke", "d": "Run the graph with the case text."}], "extra": [{"t": "Test each route", "d": "Include an unclear case."}, {"t": "Trace routing decisions", "d": "Review misrouted cases."}], "traps": [{"t": "Run all specialists every time", "d": "Pick whichever answer is longest."}, {"t": "Hard-code one fixed chain", "d": "Send every case down the same path."}, {"t": "Guess when unsure", "d": "Force a category whatever the confidence."}], "close": "Each case reaches the right specialist or a person.", "code": "g.add_edge(START, \"classify\")\ng.add_conditional_edges(\"classify\", route,\n    [\"switching\",\"security\",\"collab\",\"human\"])"}, {"id": "approval", "level": "Scenario", "title": "Approval before a config change", "problem": "An agent proposes a configuration change to fix a customer's VLAN issue. A CX engineer must approve it before anything is applied, possibly hours later.", "trigger": "Proposed change on a production switch", "decision": "How do we pause safely and resume later?", "pre": [{"t": "Separate propose and apply", "d": "Two nodes, so nothing changes while proposing."}, {"t": "Set up a persistent checkpointer", "d": "State must survive the wait."}], "main": [{"t": "Run with a case thread_id", "d": "One thread per support case."}, {"t": "Call interrupt in the approval node", "d": "Show the proposed commands and pause."}, {"t": "Engineer approves or rejects", "d": "A person reviews the exact change."}, {"t": "Resume with Command", "d": "Same thread_id; apply only if approved."}], "extra": [{"t": "Record the decision", "d": "Who approved what, and when."}, {"t": "Keep side effects after interrupt", "d": "The node re-runs from its start on resume."}], "traps": [{"t": "Apply first and ask later", "d": "Roll back if the engineer objects."}, {"t": "Wait with time.sleep", "d": "Keep the process blocked until someone replies."}, {"t": "Resume on a new thread_id", "d": "Start fresh after approval."}], "close": "No change is applied without a recorded approval.", "code": "def approve(state):\n    ok = interrupt({\"commands\": state[\"commands\"]})\n    return {\"approved\": ok}\n\napp = g.compile(checkpointer=saver)\ncfg = {\"configurable\": {\"thread_id\": case_id}}\napp.invoke(Command(resume=True), cfg)"}, {"id": "parallel", "level": "Scenario", "title": "Parallel health check during an escalation", "problem": "During an outage, an engineer needs syslog analysis, known-advisory lookup and configuration review for a device, then one combined summary.", "trigger": "Escalation: collect evidence quickly", "decision": "Which steps can run at the same time?", "pre": [{"t": "Define state with a reducer", "d": "A findings list that appends parallel results."}, {"t": "Write three read-only workers", "d": "Logs, advisories and configuration."}], "main": [{"t": "Fan out from START", "d": "Add an edge from START to each worker."}, {"t": "Workers return findings", "d": "Each writes only its own update."}, {"t": "Fan in to summarise", "d": "The summary waits for all three."}, {"t": "Finish at END", "d": "Return one report with evidence."}], "extra": [{"t": "Handle worker failures", "d": "Report missing evidence instead of hiding it."}, {"t": "Set timeouts on tool calls", "d": "One slow system should not stall the case."}], "traps": [{"t": "Run workers one after another", "d": "Make each wait for unrelated results."}, {"t": "Let workers overwrite one field", "d": "No reducer for parallel writes."}, {"t": "Give workers write access", "d": "Let diagnostics change the device."}], "close": "Evidence is gathered in parallel and summarised once.", "code": "class State(TypedDict):\n    findings: Annotated[list, operator.add]\n\nfor n in [\"logs\",\"advisory\",\"config\"]:\n    g.add_edge(START, n)\ng.add_edge([\"logs\",\"advisory\",\"config\"], \"summarise\")"}];
+const SECTIONS=['pre','main','extra'];
+const $=id=>document.getElementById(id);
+let cur,done=false,picked=null,best={};
+try{best=JSON.parse(localStorage.getItem('lg-cx-lab-best'))||{}}catch(e){}
+function mk(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function card(c,key){const d=mk('div','card');d.dataset.key=key;d.draggable=true;d.tabIndex=0;d.append(mk('b','',c.t),mk('span','',c.d));
+  d.ondragstart=e=>{if(done)return e.preventDefault();e.dataTransfer.setData('text/plain',key)};
+  d.onclick=e=>{if(done)return;if(picked&&picked!==d&&d.parentElement.classList.contains('slot')){move(picked,d.parentElement);return}
+    e.stopPropagation();const same=picked===d;unpick();if(!same){picked=d;d.classList.add('sel')}};
+  d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();d.click()}};return d}
+function unpick(){if(picked)picked.classList.remove('sel');picked=null}
+function label(s){if(!s.querySelector('.card'))s.textContent=s.dataset.label}
+function move(c,target){if(done||!c)return;const from=c.parentElement;if(from===target){unpick();return}
+  if(target.classList.contains('slot')){const old=target.querySelector('.card');target.textContent='';if(old)(from.classList.contains('slot')?from:$('tray')).append(old)}
+  target.append(c);if(from.classList.contains('slot'))label(from);unpick()}
+function zone(z){z.ondragover=e=>{if(!done){e.preventDefault();z.classList.add('over')}};z.ondragleave=()=>z.classList.remove('over');
+  z.ondrop=e=>{e.preventDefault();z.classList.remove('over');move(document.querySelector('.card[data-key="'+e.dataTransfer.getData('text/plain')+'"]'),z)}}
+zone($('tray'));$('tray').onclick=()=>{if(picked)move(picked,$('tray'))};
+function stats(){const v=Object.values(best);$('stats').textContent='Scenarios completed '+v.length+' / '+S.length+(v.length?' · average best '+Math.round(v.reduce((a,b)=>a+b,0)/v.length)+'%':'')}
+function load(id){cur=S.find(s=>s.id===id);done=false;picked=null;
+  for(const k of ['title','problem','trigger','decision'])$(k).textContent=cur[k];
+  $('close').textContent=cur.close;$('closeBox').hidden=true;$('result').textContent='';$('answer').hidden=true;$('submit').disabled=false;$('tray').textContent='';
+  const all=[];
+  for(const sec of SECTIONS){$(sec).textContent='';cur[sec].forEach((c,i)=>{const s=mk('div','slot');s.dataset.sec=sec;s.dataset.i=i;s.dataset.label='Step '+(i+1);label(s);zone(s);
+    s.onclick=()=>{if(done)return;if(picked)move(picked,s);else{const c=s.querySelector('.card');if(c)move(c,$('tray'))}};$(sec).append(s);all.push(card(c,sec+'-'+i))})}
+  cur.traps.forEach((c,i)=>all.push(card(c,'trap-'+i)));shuffle(all).forEach(c=>$('tray').append(c))}
+function submit(){if(done)return;const slots=[...document.querySelectorAll('.slot')];
+  const empty=slots.filter(s=>!s.querySelector('.card')).length;
+  if(empty&&!confirm(empty+' slot(s) are empty. Submit anyway?'))return;
+  done=true;unpick();let n=0;
+  for(const s of slots){const c=s.querySelector('.card');let ok=false;
+    if(c){const [sec,i]=c.dataset.key.split('-');ok=sec===s.dataset.sec&&(sec==='extra'||i===s.dataset.i)}
+    s.classList.add(ok?'ok':'bad');if(ok)n++}
+  const pct=Math.round(n/slots.length*100);
+  $('result').textContent=(pct===100?'Correct! ':'')+n+' of '+slots.length+' steps correct ('+pct+'%)';
+  best[cur.id]=Math.max(pct,best[cur.id]||0);try{localStorage.setItem('lg-cx-lab-best',JSON.stringify(best))}catch(e){}stats();
+  $('submit').disabled=true;$('closeBox').hidden=false;
+  const a=$('answer');a.textContent='';a.hidden=false;a.append(mk('h3','','Correct solution'));
+  for(const sec of SECTIONS){const ol=mk('ol');cur[sec].forEach(c=>ol.append(mk('li','',c.t+': '+c.d)));a.append(mk('b','',{pre:'Prepare',main:'Implement',extra:'Good practice'}[sec]),ol)}
+  a.append(mk('h3','','Code sketch (Python)'),mk('pre','',cur.code))}
+S.forEach((s,i)=>{const o=mk('option','',(i+1)+'. '+s.level+' · '+s.title);o.value=s.id;$('pick').append(o)});
+$('pick').onchange=e=>load(e.target.value);$('submit').onclick=submit;$('reset').onclick=()=>load(cur.id);
+const Q=[["A triage graph must send security cases and switching cases to different nodes. What do you use?", "A conditional edge", ["A second checkpointer", "A longer system prompt", "A reducer"], "A conditional edge calls a routing function on the state to pick the next node."], ["Three diagnostic nodes run in parallel and all write to 'findings'. What keeps every result?", "A reducer on that state key, such as operator.add", ["A higher recursion limit", "Separate thread IDs for each node", "Setting temperature to 0"], "A reducer defines how several updates to one key are combined."], ["An engineer returns to a case the next day and the agent should remember it. What is required?", "A persistent checkpointer and the same thread_id", ["InMemorySaver after the process restarts", "A larger context window", "A new thread_id with the same prompt"], "Checkpoints are saved per thread. In-memory storage is lost on restart."], ["A node sends a notification and then calls interrupt(). What happens on resume?", "The node runs again from the start, so the notification can repeat", ["Execution continues on the line after interrupt with no re-run", "The whole graph restarts with empty state", "The node is skipped"], "Put side effects after the interrupt, make them idempotent, or move them to another node."], ["A draft and review loop might never pass. What is the best design?", "Count attempts in state and route to an engineer at the limit", ["Remove the review node", "Rely only on the model to decide when to stop", "Raise the recursion limit as high as possible"], "An explicit exit rule is predictable. The recursion limit is only a safety net."]];
+function loadQuiz(){const h=$('quiz');h.textContent='';$('qresult').textContent='';$('qsubmit').disabled=false;
+  Q.forEach((q,i)=>{const f=mk('fieldset');f.style.cssText='border:1px solid var(--line);border-radius:8px;margin:0 0 12px;min-width:0';f.append(mk('legend','',(i+1)+'. '+q[0]));
+    shuffle([q[1],...q[2]]).forEach(o=>{const l=mk('label');l.style.cssText='display:block;padding:6px 8px;border-radius:6px;cursor:pointer';
+      const r=mk('input');r.type='radio';r.name='q'+i;r.value=o;l.append(r,' '+o);f.append(l)});h.append(f)})}
+$('qsubmit').onclick=()=>{const sets=[...document.querySelectorAll('#quiz fieldset')];
+  const empty=sets.filter(f=>!f.querySelector(':checked')).length;
+  if(empty&&!confirm(empty+' question(s) unanswered. Submit anyway?'))return;
+  let n=0;sets.forEach((f,i)=>{const sel=f.querySelector(':checked');if(sel&&sel.value===Q[i][1])n++;
+    f.querySelectorAll('input').forEach(r=>{r.disabled=true;if(r.value===Q[i][1]){r.parentElement.style.background='#D1FAE5';r.parentElement.append(' ✓')}else if(r.checked){r.parentElement.style.background='#FEE2E2';r.parentElement.append(' ✗')}});
+    f.append(mk('p','',Q[i][3]))});
+  $('qresult').textContent=n+' of '+Q.length+' correct';$('qsubmit').disabled=true};
+$('qretry').onclick=loadQuiz;
+loadQuiz();
+stats();load(S[0].id);
+</script></body></html>
