@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Curious Minds – Grade 5 Discovery Challenge</title>
+<style>
+:root{--navy:#183153;--blue:#2864a5;--teal:#16877b;--gold:#f0b84b;--ink:#243247;--muted:#627187;--paper:#f4f7fb;--line:#dce4ee;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font-family:Arial,Helvetica,sans-serif;color:var(--ink);line-height:1.5}
+header{background:linear-gradient(120deg,#183153,#2864a5);color:white;padding:28px 18px}
+.wrap{max-width:920px;margin:auto;padding:0 16px}
+h1{font-size:clamp(26px,4vw,38px);margin:0 0 7px}header p{margin:0;opacity:.93}
+main{padding:22px 0 44px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 16px;box-shadow:0 5px 18px #1831530a}
+.notice{border-left:5px solid var(--gold);background:#fff9e9;padding:13px 15px;border-radius:8px;font-size:14px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}
+label{display:block;font-weight:700;font-size:14px;margin-bottom:5px}input{width:100%;padding:11px;border:1px solid #bac8d8;border-radius:9px;font-size:15px}
+.progress{height:9px;background:#e8edf4;border-radius:20px;overflow:hidden;margin:12px 0 5px}.bar{height:100%;width:0;background:var(--teal);transition:width .2s}
+.qhead{display:flex;justify-content:space-between;gap:10px;align-items:center}.qnum{font-size:13px;color:var(--blue);font-weight:700}.tag{font-size:12px;color:#52647a;background:#eef3f8;border-radius:20px;padding:4px 9px}
+h2{font-size:21px;color:var(--navy);margin:0 0 10px}h3{font-size:17px;margin:10px 0}
+.question{font-size:18px;font-weight:700;margin:13px 0}
+.option{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer;transition:.15s}
+.option:hover{border-color:var(--blue);background:#f7faff}.option.selected{border:2px solid var(--blue);background:#eef5ff;padding:11px}
+.option input{width:auto;margin-top:4px;accent-color:var(--blue)}.option span{font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{border:0;border-radius:10px;padding:11px 17px;font-size:15px;font-weight:700;cursor:pointer}
+.primary{background:var(--blue);color:white}.secondary{background:#eaf0f6;color:var(--navy)}button:disabled{opacity:.45;cursor:not-allowed}
+.small{font-size:13px;color:var(--muted)}.hidden{display:none!important}
+.result-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.metric{background:#f1f6fb;border-radius:12px;padding:14px}.metric strong{display:block;font-size:25px;color:var(--navy)}.metric span{font-size:12px;color:var(--muted)}
+.dimension{margin:13px 0}.dimrow{display:flex;justify-content:space-between;font-size:14px;gap:12px}.track{height:9px;background:#e9eef4;border-radius:20px;margin-top:5px;overflow:hidden}.fill{height:100%;background:var(--teal);border-radius:20px}
+.feedback{background:#f7f9fc;border:1px solid var(--line);border-radius:10px;padding:12px;margin:9px 0;font-size:14px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
+@media print{body{background:white}.no-print,header{display:none!important}.panel{box-shadow:none;break-inside:avoid;border:1px solid #ccc}main{padding:0}.wrap{max-width:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Curious Minds: The Grade 5 Discovery Challenge</h1><p>10 fun real-world questions to explore how you think, learn, decide and solve problems.</p></div></header>
+<main class="wrap">
+<section class="panel" id="intro">
+<h2>Ready for the challenge?</h2>
+<p>This is designed for a student around 10 years old in Bengaluru. It includes everyday situations, India-focused general knowledge, reasoning and safe use of digital media.</p>
+<div class="notice"><b>For the adult:</b> This is an informal learning snapshot, not an IQ test, school assessment or psychological evaluation. Results show how the student answered these 10 questions today—not their fixed ability or potential. Read questions aloud if needed, but let the student choose independently.</div>
+<div class="fields">
+<div><label for="student">Student name (optional)</label><input id="student" maxlength="50" placeholder="Enter first name"></div>
+<div><label for="date">Date</label><input id="date" type="date"></div>
+</div>
+<div class="actions"><button class="primary" onclick="startQuiz()">Start the challenge</button></div>
+</section>
+<section class="panel hidden" id="quiz">
+<div class="qhead"><span class="qnum" id="qnum"></span><span class="tag" id="qtag"></span></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="small" id="progressText"></div>
+<div class="question" id="question"></div>
+<div id="options"></div>
+<div class="actions">
+<button class="secondary" id="back" onclick="move(-1)">Back</button>
+<button class="primary" id="next" onclick="move(1)" disabled>Next question</button>
+</div>
+<p class="small">Choose the answer that makes the most sense to you. There is no timer.</p>
+</section>
+<section class="panel hidden" id="results">
+<h2 id="reportTitle">Your Discovery Report</h2>
+<p class="small" id="reportMeta"></p>
+<div class="result-top" id="metrics"></div>
+<h3>What the answers suggest</h3>
+<div id="summary"></div>
+<h3>Skill snapshot</h3>
+<p class="small">Each area is based on one or two questions, so treat it as a conversation starter rather than a precise score.</p>
+<div id="dimensions"></div>
+<h3>Answer review and learning tips</h3>
+<div id="review"></div>
+<h3>Suggested next steps</h3>
+<div id="nextsteps"></div>
+<div class="actions no-print">
+<button class="primary" onclick="downloadPDF()">Download report as PDF</button>
+<button class="secondary" onclick="window.print()">Print / Save as PDF</button>
+<button class="secondary" onclick="restart()">Try again</button>
+</div>
+<p class="small">PDF download uses an internet connection to load the PDF library. If it does not load, choose “Print / Save as PDF”.</p>
+</section>
+</main>
+<footer>Curious Minds • A positive, age-appropriate learning conversation</footer>
+<script>
+const questions=[
+{area:"General knowledge & curiosity",tag:"India and the world",q:"Bengaluru is known as the “Garden City” and is also a major technology hub. Which Indian state is Bengaluru the capital of?",opts:["Tamil Nadu","Karnataka","Kerala","Telangana"],a:1,why:"Bengaluru is the capital of Karnataka. Knowing the city, state and country helps build a useful map of the world.",tip:"Try locating Karnataka, its neighbouring states and Bengaluru on a map."},
+{area:"Analytical thinking",tag:"Patterns",q:"A sequence goes: 3, 6, 12, 24, __. What number should come next?",opts:["30","36","48","_of 42"],a:2,why:"Each number is doubled: 3 × 2 = 6, 6 × 2 = 12, and so on. The next number is 48.",tip:"Look for what changes between each pair: add, subtract, multiply or divide."},
+{area:"Street-smart problem solving",tag:"Everyday decisions",q:"You are at a busy Bengaluru bus stop. Your bus is crowded, and an unfamiliar adult says, “Come with me; I know a shortcut.” What is the safest choice?",opts:["Go because the person sounds confident","Stay in the public area and ask the bus conductor, police officer or a trusted adult for help","Follow them but keep your phone ready","Get into any vehicle going in the same direction"],a:1,why:"Stay in a public place and approach an identifiable official or trusted adult. Do not leave with an unfamiliar person.",tip:"Memorise a parent/guardian phone number and agree on a family meeting point."},
+{area:"Digital & media literacy",tag:"YouTube, reels and online claims",q:"A short video says: “Drink this secret juice and you will become a maths genius in 3 days!” What should you do?",opts:["Believe it because it has many likes","Share it quickly with friends","Be curious but check with a parent/teacher and reliable sources before believing or sharing","Try it because all online tips are harmless"],a:2,why:"Views and likes do not prove that a claim is true. Extraordinary claims need checking, and health-related advice should be discussed with a trusted adult.",tip:"Ask: Who made this? What evidence is shown? Can a trusted source confirm it?"},
+{area:"Money sense",tag:"Simple financial choices",q:"You have ₹100. You want a ₹65 notebook and a ₹25 snack. How much money will remain?",opts:["₹5","₹10","₹15","₹20"],a:1,why:"₹65 + ₹25 = ₹90. ₹100 − ₹90 = ₹10.",tip:"Before buying, add the prices and check the change. Saving a little can help with a future goal."},
+{area:"Communication & empathy",tag:"Working with others",q:"A classmate is left out of a group activity. What is the most helpful response?",opts:["Ignore it; it is not your problem","Make fun of the classmate to entertain others","Invite them to join and help the group share the work fairly","Do the whole activity alone"],a:2,why:"Including someone and sharing roles shows empathy, teamwork and leadership.",tip:"Try asking, “Would you like to take this part?” and listen to their ideas."},
+{area:"Civic awareness",tag:"Public spaces",q:"You see a tap running in a public park in Bengaluru and water is being wasted. What is a sensible action?",opts:["Walk away because it is public property","If safe, close the tap; if it is broken, tell park staff or a trusted adult","Try to repair the plumbing yourself","Record a video and post it online, but do nothing"],a:1,why:"A safe, practical action followed by informing the responsible adult or staff helps solve the problem.",tip:"Being responsible means taking safe action—not putting yourself at risk."},
+{area:"Environmental thinking",tag:"Reduce and reuse",q:"Your family is packing a snack for a park visit. Which choice creates less waste?",opts:["Use a reusable water bottle and lunch box","Use a new disposable bottle and several plastic wrappers","Take extra plastic bags just in case","Leave the packaging in the park"],a:0,why:"Reusable containers reduce single-use waste. Always put unavoidable waste in the correct bin or take it home.",tip:"Notice one item at home that can be reused instead of thrown away."},
+{area:"Practical judgement & safety",tag:"Unexpected situations",q:"You find a phone on a bench in a shopping mall. What should you do?",opts:["Unlock it and look through the photos","Take it home and decide later","Hand it to mall security or the information desk and tell a trusted adult","Keep it if nobody is nearby"],a:2,why:"Handing found property to official security or the information desk is safer and gives the owner a chance to recover it.",tip:"Do not inspect private information or meet a stranger alone to return an item."},
+{area:"Planning & decision making",tag:"Think ahead",q:"You have a school project due in 4 days. It needs research, a chart and a short presentation. What is the best plan?",opts:["Wait until the last evening","Make a small plan, do a little each day and leave time to check the work","Spend all four days choosing colours","Ask a friend to do the entire project"],a:1,why:"Breaking a large task into smaller steps makes it easier to finish and leaves time to improve the result.",tip:"Write three steps with dates: research, create, practise and check."}
+];
+let current=0,answers=Array(questions.length).fill(null);
+document.getElementById('date').value=new Date().toISOString().slice(0,10);
+function startQuiz(){document.getElementById('intro').classList.add('hidden');document.getElementById('quiz').classList.remove('hidden');render()}
+function render(){
+ const q=questions[current];document.getElementById('qnum').textContent=`QUESTION ${current+1} OF ${questions.length}`;
+ document.getElementById('qtag').textContent=q.tag;document.getElementById('question').textContent=q.q;
+ document.getElementById('progressText').textContent=`${current} of ${questions.length} completed`;
+ document.getElementById('bar').style.width=`${current/questions.length*100}%`;
+ const box=document.getElementById('options');box.innerHTML='';
+ q.opts.forEach((o,i)=>{const lab=document.createElement('label');lab.className='option'+(answers[current]===i?' selected':'');
+ const inp=document.createElement('input');inp.type='radio';inp.name='answer';inp.checked=answers[current]===i;inp.addEventListener('change',()=>{answers[current]=i;renderOptions();});
+ const span=document.createElement('span');span.textContent=String.fromCharCode(65+i)+'. '+o;
+ lab.append(inp,span);box.append(lab)});
+ document.getElementById('back').disabled=current===0;
+ document.getElementById('next').textContent=current===questions.length-1?'See my report':'Next question';
+ document.getElementById('next').disabled=answers[current]===null;
+}
+function renderOptions(){render()}
+function move(d){if(d===1&&answers[current]===null)return;if(current===questions.length-1&&d===1){showReport();return}current=Math.max(0,Math.min(questions.length-1,current+d));render()}
+function showReport(){
+ document.getElementById('quiz').classList.add('hidden');document.getElementById('results').classList.remove('hidden');
+ const score=answers.reduce((s,a,i)=>s+(a===questions[i].a?1:0),0);
+ const name=document.getElementById('student').value.trim()||'Student';
+ document.getElementById('reportTitle').textContent=`${name}'s Discovery Report`;
+ document.getElementById('reportMeta').textContent=`Date: ${document.getElementById('date').value||'Not entered'} • Grade 5 age-band activity`;
+ document.getElementById('metrics').innerHTML=`<div class="metric"><strong>${score}/10</strong><span>Questions answered correctly</span></div><div class="metric"><strong>${Math.round(score*10)}%</strong><span>Score in this challenge</span></div><div class="metric"><strong>${10-score}</strong><span>Questions to explore further</span></div>`;
+ let intro=score>=8?"The student handled most of these situations and concepts confidently. Encourage them to explain how they reached each answer.":score>=5?"The student showed a mix of sound choices and areas to practise. Discuss the reasoning behind each answer without focusing only on the score.":"This challenge has highlighted several useful topics to explore together. A missed answer is a learning opportunity, not a judgement of ability.";
+ document.getElementById('summary').innerHTML=`<div class="feedback">${intro}<br><b>Important:</b> Ten multiple-choice questions cannot measure intelligence, character, maturity or real-world safety skills. Context, reading comfort and familiarity with a topic can affect answers.</div>`;
+ const dims=document.getElementById('dimensions');dims.innerHTML='';
+ questions.forEach((q,i)=>{const ok=answers[i]===q.a;const d=document.createElement('div');d.className='dimension';d.innerHTML=`<div class="dimrow"><span>${q.area}</span><b>${ok?'Answered correctly':'Practise together'}</b></div><div class="track"><div class="fill" style="width:${ok?100:0}%"></div></div>`;dims.append(d)});
+ const review=document.getElementById('review');review.innerHTML='';
+ questions.forEach((q,i)=>{const ok=answers[i]===q.a;const d=document.createElement('div');d.className='feedback';d.innerHTML=`<b>${i+1}. ${q.area} — ${ok?'Correct':'Try again'}</b><br>Your answer: ${String.fromCharCode(65+answers[i])}. ${escapeHtml(q.opts[answers[i]])}<br>Best answer: ${String.fromCharCode(65+q.a)}. ${escapeHtml(q.opts[q.a])}<br><b>Why:</b> ${q.why}<br><b>Try this:</b> ${q.tip}`;review.append(d)});
+ const misses=questions.filter((q,i)=>answers[i]!==q.a);
+ const next=document.getElementById('nextsteps');
+ next.innerHTML=misses.length?'<ul>'+misses.slice(0,5).map(q=>`<li><b>${q.area}:</b> ${q.tip}</li>`).join('')+'</ul>':'<p>Ask the student to teach someone else one idea from the quiz, then try a new real-world challenge.</p>';
+ next.innerHTML+='<p><b>Adult discussion prompts:</b> “What made you choose that answer?” “What information would help you decide?” “Would your answer change in a different situation?” Praise clear thinking, asking for help and changing one’s mind when new evidence appears.</p>';
+ document.getElementById('bar').style.width='100%';
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function restart(){current=0;answers=Array(questions.length).fill(null);document.getElementById('results').classList.add('hidden');document.getElementById('intro').classList.remove('hidden')}
+async function downloadPDF(){
+ const btn=event.currentTarget;btn.disabled=true;btn.textContent='Preparing PDF…';
+ try{
+  if(!window.jspdf){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s)})}
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const margin=16,w=178;let y=18;
+  const add=(txt,size=10,bold=false,color=[36,50,71])=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...color);const lines=doc.splitTextToSize(txt,w);if(y+lines.length*(size*.45+1)>280){doc.addPage();y=18}doc.text(lines,margin,y);y+=lines.length*(size*.45+1)+2};
+  add("CURIOUS MINDS — GRADE 5 DISCOVERY REPORT",16,true,[24,49,83]);
+  add(`Student: ${document.getElementById('student').value.trim()||'Student'}    Date: ${document.getElementById('date').value||'Not entered'}`,10);
+  const score=answers.reduce((s,a,i)=>s+(a===questions[i].a?1:0),0);add(`Overall result: ${score}/10 (${score*10}%)`,14,true,[40,100,165]);
+  add("Interpretation",12,true);add(score>=8?"Most answers were correct. Invite the student to explain their reasoning and apply it in new situations.":score>=5?"A mixed result. Discuss the reasoning behind correct and missed answers, and practise the suggested areas.":"Use this as a starting point for supportive learning conversations. Revisit the concepts in everyday settings.");
+  add("This is an informal 10-question activity, not an IQ test, validated assessment or measure of a child's potential. Each skill area is represented by very few questions.",9);
+  add("SKILL SNAPSHOT",12,true);
+  questions.forEach((q,i)=>add(`${q.area}: ${answers[i]===q.a?'Correct':'Practise'} (one question only)`,10));
+  add("ANSWER REVIEW & LEARNING TIPS",12,true);
+  questions.forEach((q,i)=>{add(`${i+1}. ${q.area}`,10,true);add(`Student's answer: ${String.fromCharCode(65+answers[i])}. ${q.opts[answers[i]]}`);add(`Best answer: ${String.fromCharCode(65+q.a)}. ${q.opts[q.a]}`);add(`Reason: ${q.why}`);add(`Try this: ${q.tip}`)});
+  add("FOR THE PARENT / EDUCATOR",12,true);add("Ask the child to explain their thinking. Praise curiosity, safe choices, kindness and willingness to check information. Avoid comparing this score with other children or using it as a label. Reading support or unfamiliar wording may affect responses.");
+  doc.save("Curious_Minds_Discovery_Report.pdf");
+ }catch(e){alert("PDF library could not be loaded. Please use Print / Save as PDF instead.");}
+ btn.disabled=false;btn.textContent='Download report as PDF';
+}
+</script>
+<script>
+// Replace a malformed distractor with a natural option.
+questions[1].opts[3]="42";
+</script>
+</body></html>
