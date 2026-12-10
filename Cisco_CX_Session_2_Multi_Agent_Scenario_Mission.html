@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CX Agent Ops | Multi-Agent Mission</title>
+<style>
+:root{
+ --bg:#090d1b;--panel:#111a2d;--panel2:#17233b;--ink:#edf4ff;--muted:#9aabc5;
+ --line:#2b3b59;--cyan:#55e6f2;--violet:#a78bfa;--lime:#b6f36b;--pink:#ff78b7;
+ --good:#75e0a2;--bad:#ff8f9b;--gold:#ffd36b
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 15% 0%,#18274b 0%,transparent 42%),radial-gradient(ellipse at 95% 25%,#291b48 0%,transparent 35%),var(--bg);color:var(--ink);font:15px/1.6 Inter,"Segoe UI",Arial,sans-serif}
+.wrap{max-width:1020px;margin:auto;padding:0 20px}
+header{padding:27px 0 24px;border-bottom:1px solid #263653;background:#080d1bcf}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);font-weight:800}
+.status{border:1px solid #3b5275;border-radius:99px;padding:5px 11px;color:var(--lime);font-size:11px;letter-spacing:1px;font-weight:800}
+h1{font-size:clamp(29px,5vw,48px);line-height:1.08;letter-spacing:-1.4px;margin:17px 0 9px}
+h1 span{color:var(--cyan)}
+.subtitle{color:var(--muted);max-width:740px;margin:0}
+main{padding:25px 0 55px}
+.hero{display:grid;grid-template-columns:1.35fr .65fr;gap:15px;margin-bottom:17px}
+.card{background:linear-gradient(145deg,#14213a,#10182a);border:1px solid var(--line);border-radius:17px;padding:20px;box-shadow:0 14px 40px #0003}
+.mission-tag{color:var(--pink);font-weight:800;font-size:11px;letter-spacing:1.7px;text-transform:uppercase}
+.hero h2{font-size:21px;margin:6px 0 8px}.hero p{color:#c2cde0;margin:0}
+.brief-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#0c1425;border:1px solid #293b5b;border-radius:12px;padding:13px}
+.stat strong{display:block;font-size:22px;color:var(--cyan)}.stat small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.hud{position:sticky;top:0;z-index:5;background:#0b1223ed;backdrop-filter:blur(12px);border:1px solid #2c3e5f;border-radius:14px;padding:12px 15px;margin:0 0 17px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.hudtop{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px}.hudtop b{color:var(--ink)}
+.track{height:8px;background:#26334b;border-radius:20px;overflow:hidden;margin-top:7px}.fill{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink));transition:width .25s}
+.xp{font-weight:900;color:var(--gold);white-space:nowrap}
+.question{background:linear-gradient(150deg,#131f35,#101729);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px;position:relative;overflow:hidden}
+.question:before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:linear-gradient(var(--cyan),var(--violet))}
+.qmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px}
+.qid{font-size:11px;letter-spacing:1.3px;color:var(--cyan);font-weight:900;text-transform:uppercase}
+.skill{font-size:11px;color:#d6c9ff;border:1px solid #594b80;background:#241d3c;padding:4px 9px;border-radius:99px}
+.scene{background:#0b1425;border:1px solid #283a59;border-radius:11px;padding:12px 14px;color:#c3d0e5;margin:0 0 14px;font-size:14px}
+.scene b{color:var(--pink)}
+.question h3{font-size:18px;line-height:1.4;margin:0 0 14px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.choice{display:flex;align-items:flex-start;gap:10px;text-align:left;background:#16233a;border:1px solid #304363;border-radius:11px;padding:12px;color:var(--ink);cursor:pointer;font:inherit;transition:.15s}
+.choice:hover{border-color:var(--cyan);background:#1a2c48;transform:translateY(-1px)}
+.choice .letter{flex:0 0 25px;height:25px;border-radius:7px;background:#253958;color:var(--cyan);display:grid;place-items:center;font-size:12px;font-weight:900}
+.choice.selected{border-color:var(--violet);background:#292342}
+.choice.correct{border-color:var(--good);background:#123126}
+.choice.wrong{border-color:var(--bad);background:#351c2a}
+.choice:disabled{cursor:default;transform:none;opacity:1}
+.explain{display:none;margin-top:12px;padding:12px 14px;border-radius:10px;font-size:14px}
+.explain.show{display:block}.explain.good{background:#102c25;border:1px solid #2a7957;color:#c6f5d8}.explain.bad{background:#321c27;border:1px solid #8b4053;color:#ffd0d5}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+.action{border:0;border-radius:10px;padding:12px 18px;font-weight:850;font-size:14px;cursor:pointer}
+.primary{background:linear-gradient(100deg,var(--cyan),#8aa8ff);color:#081323}
+.ghost{background:#1a2942;border:1px solid #354b6d;color:var(--ink)}
+.action:disabled{opacity:.4;cursor:not-allowed}
+.results{display:none;background:linear-gradient(145deg,#182744,#17162e);border:1px solid #52648a;border-radius:18px;padding:23px;margin-top:20px}
+.results h2{margin:0 0 4px;font-size:24px}.rank{font-size:12px;color:var(--gold);font-weight:900;letter-spacing:2px;text-transform:uppercase}
+.scoreline{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:17px 0}
+.score{font-size:54px;font-weight:950;line-height:1;color:var(--cyan)}
+.rankbox{color:var(--muted)}.rankbox strong{display:block;color:var(--ink);font-size:18px}
+.review{border-top:1px solid #3a4b6d;margin-top:14px;padding-top:12px}
+.review div{padding:7px 0;color:#c5d1e4;font-size:14px}
+footer{text-align:center;color:#71829d;font-size:12px;padding:0 0 28px}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.choices{grid-template-columns:1fr}.hud{grid-template-columns:1fr}.xp{justify-self:end}}
+.participant{margin:0 0 17px;background:#111a2d;border:1px solid #3a5073;border-radius:16px;padding:19px}
+.participant h2{margin:0 0 5px;font-size:19px}.participant p{margin:0 0 13px;color:var(--muted);font-size:13px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields label{display:block;color:#cbd8eb;font-size:12px;font-weight:750;margin-bottom:5px}
+.fields input{width:100%;padding:12px;border-radius:9px;border:1px solid #3b5071;background:#0b1425;color:white;font:inherit;outline:none}
+.fields input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #55e6f21c}
+.startrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:13px}
+.hint{color:var(--muted);font-size:12px}
+#quiz,#assessmentControls{display:none}
+.certificate{display:none;background:#fff;color:#17233a;padding:34px;border:10px double #b58a36;border-radius:3px;text-align:center;max-width:900px;margin:22px auto;font-family:Georgia,'Times New Roman',serif}
+.cert-kicker{letter-spacing:4px;text-transform:uppercase;color:#9a762d;font:700 12px Arial,sans-serif}
+.certificate h2{font-size:38px;letter-spacing:1px;margin:13px 0;color:#17233a}
+.cert-name{font-size:34px;color:#9a762d;margin:18px 0 7px;border-bottom:1px solid #c9b47e;display:inline-block;padding:0 22px 8px}
+.cert-copy{font-size:16px;max-width:650px;margin:10px auto;color:#42506a}
+.cert-meta{display:flex;justify-content:space-around;gap:20px;margin-top:27px;font:13px Arial,sans-serif;color:#34445d}
+.cert-meta strong{display:block;color:#17233a;margin-top:5px}
+.cert-footer{margin-top:30px;font:11px Arial,sans-serif;color:#7c6a47;letter-spacing:1px}
+@media(max-width:700px){.fields{grid-template-columns:1fr}.certificate{padding:20px}.certificate h2{font-size:28px}.cert-name{font-size:25px}.cert-meta{flex-direction:column;gap:10px}}
+@media print{
+ @page{size:landscape;margin:12mm}
+ body{background:#fff!important}
+ body *{visibility:hidden!important}
+ #certificate,#certificate *{visibility:visible!important}
+ #certificate{display:block!important;position:absolute;left:0;top:0;width:100%;max-width:none;margin:0;padding:32px;border:10px double #b58a36;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #certificate .controls,#certificate button{display:none!important;visibility:hidden!important}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="topline"><div class="brand">Cisco CX • Agent Ops Academy</div><div class="status">● MISSION LIVE</div></div>
+ <h1>ONE CX INCIDENT.<br><span>MULTIPLE AGENTS.</span></h1>
+ <p class="subtitle">A scenario-based knowledge check on multi-agent architecture and design. Think like the person designing the system—not just the person using the chatbot.</p>
+</div></header>
+<main class="wrap">
+ <section class="hero">
+  <div class="card">
+   <div class="mission-tag">Your mission / 02</div>
+   <h2>Operation: Restore the Customer Experience</h2>
+   <p>NovaConnect, a fictional enterprise connectivity provider, is facing a spike in customer complaints. You are the AI workflow architect. Design how specialist agents collaborate to investigate issues, coordinate work, and produce one reliable CX outcome.</p>
+  </div>
+  <div class="card brief-stats">
+   <div class="stat"><strong>10</strong><small>Scenario challenges</small></div>
+   <div class="stat"><strong>1</strong><small>Best answer each</small></div>
+   <div class="stat"><strong>100</strong><small>Max XP</small></div>
+   <div class="stat"><strong>~12 min</strong><small>Mission time</small></div>
+  </div>
+ </section>
+ <section class="participant" id="participantPanel">
+  <h2>First, identify the mission operator</h2>
+  <p>Your details will be used only to personalize the completion certificate generated in this browser.</p>
+  <div class="fields">
+   <div><label for="participantName">Full name</label><input id="participantName" type="text" autocomplete="name" placeholder="Enter your full name" required></div>
+   <div><label for="participantEmail">Email address</label><input id="participantEmail" type="email" autocomplete="email" placeholder="name@company.com" required></div>
+  </div>
+  <div class="startrow"><button class="action primary" id="startBtn" onclick="startMission()">Start assessment →</button><span class="hint">Complete all 10 challenges to unlock your certificate.</span></div>
+ </section>
+ <section class="hud">
+  <div><div class="hudtop"><span><b id="answered">0/10</b> challenges cleared</span><span id="percent">0%</span></div><div class="track"><div class="fill" id="bar"></div></div></div>
+  <div class="xp" id="xp">✦ 0 XP</div>
+ </section>
+ <div id="quiz"></div>
+ <div class="controls" id="assessmentControls">
+  <button class="action primary" id="finish" onclick="finishMission()" disabled>Submit mission ↗</button>
+  <button class="action ghost" onclick="resetMission()">↻ Restart mission</button>
+ </div>
+ <section class="results" id="results" aria-live="polite">
+  <div class="rank">Mission debrief</div><h2 id="headline">Results are in.</h2>
+  <div class="scoreline"><div class="score" id="score">0/10</div><div class="rankbox"><strong id="rank">Agent in training</strong><span id="message">Review the debrief below.</span></div></div>
+  <p id="summary"></p><div class="review" id="review"></div>
+  <div class="controls"><button class="action primary" onclick="resetMission()">Run it back ↻</button></div>
+ </section>
+ <section class="certificate" id="certificate"></section>
+</main>
+<footer>Fictional CX scenario for learning and assessment • Select one answer per challenge</footer>
+<script>
+const data=[
+{tag:"Architecture thinking",scene:"<b>Incident feed:</b> 4,200 customers report slow connectivity. The team proposes separate agents for network diagnostics, customer account context, service policy, and response drafting.",q:"What is the strongest reason to use a multi-agent design for this workflow?",opts:["It lets every agent independently message the customer with its own answer","It separates specialist responsibilities and coordinates their outputs toward one CX outcome","It guarantees that every agent will always reach the correct conclusion","It removes the need for shared data, workflow control, or evaluation"],a:1,why:"Multi-agent systems are useful when work can be divided into specialist responsibilities. Coordination is still needed to combine their results into one coherent outcome."},
+{tag:"Collaborative architecture",scene:"<b>Design review:</b> Network, account, and policy specialists must contribute. A lead agent should decide which specialist work is needed and combine the findings.",q:"Which architecture best matches this requirement?",opts:["A supervisor-worker pattern, with a coordinator assigning tasks to specialist agents","A flat group chat where all agents answer every task without coordination","A single agent that pretends to be several agents in its response","A sequential pipeline that always runs every possible specialist, regardless of need"],a:0,why:"A supervisor-worker architecture centralizes planning and coordination while specialist workers perform focused tasks. The supervisor can route work and synthesize results."},
+{tag:"Supervisor coordination",scene:"<b>Live case:</b> The supervisor receives a complaint about intermittent connectivity. It has to decide whether to call network diagnostics, billing, or both.",q:"What should guide the supervisor's task assignment?",opts:["The order in which agents were registered","A plan based on the request, available context, and each worker's responsibility","Whichever worker returns the longest response","A random choice to distribute workload evenly"],a:1,why:"The supervisor should interpret the task and context, then delegate to suitable specialists based on their capabilities and responsibilities."},
+{tag:"Task delegation",scene:"<b>Handoff alert:</b> The network specialist finds packet loss and needs the account specialist to check whether the customer is covered by a premium support agreement.",q:"Which handoff is most reliable?",opts:["Send only 'please investigate' with no case details","Pass a structured task containing the case ID, relevant findings, requested action, and expected output","Copy the entire conversation to every agent and let them decide what matters","Ask the customer to repeat all details to the account specialist"],a:1,why:"A good handoff includes enough context to act, a clear task, and an expected result. Structured task contracts reduce ambiguity and unnecessary repetition."},
+{tag:"Handoff vs delegation",scene:"<b>Workflow update:</b> The network agent completes its diagnostics. The next step is for a policy agent to validate whether a proposed service credit is allowed.",q:"What is happening when control and the relevant case context move from one agent or workflow step to another?",opts:["Model fine-tuning","Agent handoff","Vector indexing","Prompt caching"],a:1,why:"A handoff transfers the task or control to another agent or step, typically with the context needed to continue the work."},
+{tag:"Fan-out / parallel work",scene:"<b>Time pressure:</b> A major customer impact is suspected. Network diagnostics, account history, and service-policy checks are independent and can begin at the same time.",q:"Which execution pattern is the best fit?",opts:["Fan-out: launch the independent specialist tasks in parallel","Fan-in: send the same task repeatedly to one worker","A strict sequence: wait for each independent check before starting the next","A recursive loop: let each agent call itself until satisfied"],a:0,why:"Fan-out starts multiple independent branches concurrently. This can reduce total wait time when the tasks do not depend on one another."},
+{tag:"Fan-in / synthesis",scene:"<b>Results returned:</b> Network diagnostics reports packet loss, account history shows repeated complaints, and policy review identifies an eligible service-credit option.",q:"What should the fan-in stage do?",opts:["Discard all but the fastest agent's response","Collect the branch outputs and combine them into a coherent case summary or next decision","Restart all agents with no additional context","Allow each specialist to send a separate, uncoordinated customer message"],a:1,why:"Fan-in brings parallel branch results together. An aggregation or supervisor step can reconcile findings and prepare one consistent next action."},
+{tag:"End-to-end workflow",scene:"<b>Architecture challenge:</b> The CX team needs a workflow that receives a complaint, investigates it, checks policy, drafts a response, and routes uncertain cases for review.",q:"Which design is the most complete and controlled?",opts:["One free-running agent with unrestricted access to every system","Intake and triage → supervisor delegation → specialist work → result aggregation → response/policy checks → appropriate action or human review","Run all agents forever and choose the last response generated","Ask the customer to coordinate the specialist agents"],a:1,why:"A robust end-to-end design defines intake, task planning, specialist execution, aggregation, validation, and an explicit path for action or human review."},
+{tag:"Inter-agent communication",scene:"<b>Integration issue:</b> One agent returns a paragraph while another expects fields for case ID, severity, findings, and recommended action. The workflow frequently breaks.",q:"What is the best improvement?",opts:["Require agents to communicate through agreed structured message schemas and validate inputs/outputs","Make every agent use longer natural-language paragraphs","Remove all fields and rely on agents to infer missing information","Allow each agent to rename fields whenever it wants"],a:0,why:"Shared message contracts—such as validated JSON or typed schemas—make inter-agent communication predictable, testable, and easier to maintain."},
+{tag:"Shared state management",scene:"<b>Final boss:</b> Multiple agents need access to the same case ID, customer impact, diagnostic findings, and workflow status. Each specialist should update only the fields it owns.",q:"Which approach best supports this collaboration?",opts:["Maintain a shared, well-defined workflow state with clear ownership and controlled updates","Let each agent maintain an isolated copy and never reconcile differences","Use the LLM's hidden context as the only system of record","Allow all agents to overwrite every field without validation"],a:0,why:"A shared state provides a common view of the workflow. Clear field ownership, validation, and deliberate merge/reducer behavior help avoid conflicting updates."}
+];
+const letters=["A","B","C","D"],answers={};
+const root=document.getElementById("quiz");
+data.forEach((d,i)=>{
+ const el=document.createElement("section");el.className="question";el.id="challenge"+i;
+ el.innerHTML=`<div class="qmeta"><span class="qid">Challenge ${String(i+1).padStart(2,"0")} / 10</span><span class="skill">${d.tag}</span></div><div class="scene">${d.scene}</div><h3>${d.q}</h3><div class="choices">${d.opts.map((o,j)=>`<button class="choice" id="c${i}_${j}" onclick="choose(${i},${j})"><span class="letter">${letters[j]}</span><span>${o}</span></button>`).join("")}</div><div class="explain" id="why${i}"></div>`;
+ root.appendChild(el);
+});
+let participant={name:"",email:""};
+function startMission(){
+ const name=document.getElementById("participantName").value.trim();
+ const email=document.getElementById("participantEmail").value.trim();
+ const emailInput=document.getElementById("participantEmail");
+ if(!name){document.getElementById("participantName").focus();return;}
+ if(!emailInput.checkValidity()||!email){emailInput.reportValidity();return;}
+ participant={name,email};
+ document.getElementById("participantPanel").style.display="none";
+ document.getElementById("quiz").style.display="block";
+ document.getElementById("assessmentControls").style.display="flex";
+ document.getElementById("challenge0").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function choose(i,j){
+ if(answers[i]!==undefined)return;
+ answers[i]=j;
+ const right=j===data[i].a;
+ data[i].opts.forEach((_,k)=>{
+  const b=document.getElementById(`c${i}_${k}`);b.disabled=true;
+  if(k===data[i].a)b.classList.add("correct");
+  else if(k===j)b.classList.add("wrong");
+ });
+ const why=document.getElementById("why"+i);why.className="explain show "+(right?"good":"bad");
+ why.innerHTML=`<strong>${right?"✓ Correct call":"↳ Debrief"}</strong> — ${data[i].why}`;
+ update();
+}
+function update(){
+ const n=Object.keys(answers).length,score=Object.keys(answers).filter(k=>answers[k]===data[k].a).length;
+ document.getElementById("answered").textContent=n+"/10";
+ document.getElementById("percent").textContent=(n*10)+"%";
+ document.getElementById("bar").style.width=(n*10)+"%";
+ document.getElementById("xp").textContent="✦ "+(score*10)+" XP";
+ document.getElementById("finish").disabled=n!==10;
+}
+function finishMission(){
+ const score=data.reduce((s,d,i)=>s+(answers[i]===d.a?1:0),0);
+ let rank,msg,headline;
+ if(score===10){rank="CX Systems Architect";msg="Flawless execution. You connected the architecture dots.";headline="Legendary run. 10/10."}
+ else if(score>=8){rank="Multi-Agent Strategist";msg="Strong design instincts. A couple of details to sharpen.";headline="High-signal thinking."}
+ else if(score>=6){rank="Agent Workflow Builder";msg="The fundamentals are landing. Review the debrief for gaps.";headline="Good progress. Keep building."}
+ else{rank="Agent Ops Recruit";msg="Revisit delegation, orchestration, and shared state, then run it again.";headline="Every architect starts somewhere."}
+ document.getElementById("score").textContent=score+"/10";
+ document.getElementById("rank").textContent=rank;
+ document.getElementById("message").textContent=msg;
+ document.getElementById("headline").textContent=headline;
+ document.getElementById("summary").textContent=`You earned ${score*10} out of 100 XP. The review below highlights the correct design choice for every challenge.`;
+ document.getElementById("review").innerHTML=data.map((d,i)=>`<div><b>Challenge ${i+1}:</b> ${answers[i]===d.a?"Correct":"Review"} · Best answer ${letters[d.a]}</div>`).join("");
+ document.getElementById("results").style.display="block";
+ const now=new Date();
+ const dateText=now.toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"});
+ const certId="CX-MA-"+now.getFullYear()+String(now.getMonth()+1).padStart(2,"0")+String(now.getDate()).padStart(2,"0")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
+ document.getElementById("certificate").innerHTML=`
+  <div class="cert-kicker">Cisco CX • Agent Ops Academy</div>
+  <h2>Certificate of Completion</h2>
+  <div style="font:14px Arial,sans-serif;color:#526078">This certificate is proudly presented to</div>
+  <div class="cert-name">${escapeHTML(participant.name)}</div>
+  <div style="font:13px Arial,sans-serif;color:#68758a">${escapeHTML(participant.email)}</div>
+  <p class="cert-copy">For successfully completing the interactive knowledge assessment on <strong>Multi-Agent Architecture and Design</strong>, covering collaborative agent architectures, supervisor-worker coordination, delegation and handoff, fan-out/fan-in execution, inter-agent communication, and shared state management.</p>
+  <div class="cert-meta">
+   <div>ASSESSMENT SCORE<strong>${score} / 10 (${score*10}%)</strong></div>
+   <div>DATE OF COMPLETION<strong>${dateText}</strong></div>
+   <div>CERTIFICATE ID<strong>${certId}</strong></div>
+  </div>
+  <div class="cert-footer">GENERATED DIGITALLY • CISCO CX TRAINING ASSESSMENT</div>
+  <div class="controls" style="justify-content:center;margin-bottom:0">
+   <button class="action primary" onclick="downloadCertificate()">Download completion certificate (PDF)</button>
+  </div>`;
+ document.getElementById("certificate").style.display="block";
+ document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function downloadCertificate(){
+ // Browser's native PDF printer preserves the certificate's layout and participant text.
+ window.print();
+}
+function resetMission(){
+ for(let i=0;i<data.length;i++){
+  delete answers[i];
+  data[i].opts.forEach((_,j)=>{const b=document.getElementById(`c${i}_${j}`);b.disabled=false;b.className="choice"});
+  const w=document.getElementById("why"+i);w.className="explain";w.textContent="";
+ }
+ document.getElementById("results").style.display="none";
+ document.getElementById("certificate").style.display="none";
+ document.getElementById("certificate").innerHTML="";
+ document.getElementById("quiz").style.display="none";
+ document.getElementById("assessmentControls").style.display="none";
+ document.getElementById("participantPanel").style.display="block";
+ document.getElementById("participantName").value="";
+ document.getElementById("participantEmail").value="";
+ participant={name:"",email:""};
+ update();window.scrollTo({top:0,behavior:"smooth"});
+}
+update();
+</script>
+</body>
+</html>
