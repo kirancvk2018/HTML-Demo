@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chemistry Arena | The Ultimate Equation Balancing Challenge</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#070a14;--card:#111830;--line:#26345c;--tx:#eaf1ff;--mut:#9fb0d3;--cy:#22d3ee;--pu:#a855f7;--go:#22c55e;--no:#f87171;--gold:#facc15}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(1000px 500px at 80% -10%,#2a1457 0,transparent 60%),radial-gradient(800px 500px at -10% 30%,#06394a 0,transparent 60%),var(--bg);color:var(--tx);font:17px/1.55 "Segoe UI",system-ui,Arial,sans-serif;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;background-image:radial-gradient(var(--cy) 1px,transparent 1.5px),radial-gradient(var(--pu) 1px,transparent 1.5px);background-size:140px 140px,210px 210px;opacity:.18;animation:drift 40s linear infinite;pointer-events:none;z-index:-1}
+@keyframes drift{to{background-position:140px 280px,-210px 210px}}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);background:#0a0f20ee;position:sticky;top:0;z-index:20}
+.brand{font-weight:900;letter-spacing:2px;font-size:1.2rem;background:linear-gradient(90deg,var(--cy),var(--pu));-webkit-background-clip:text;background-clip:text;color:transparent;margin-right:auto}
+.brand small{display:block;font-size:.62rem;letter-spacing:1px;color:var(--mut);-webkit-text-fill-color:var(--mut)}
+#hud{display:flex;gap:10px;font-weight:700}#hud span{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:3px 11px}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px 18px}nav button{white-space:nowrap}
+main{max-width:1060px;margin:0 auto;padding:10px 16px 60px;animation:in .3s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h1{font-size:1.9rem;margin:.3em 0}h2{margin:.8em 0 .4em}h3{margin:.3em 0}sub{font-size:.65em;bottom:-.15em}
+.card{background:linear-gradient(160deg,#141d3a,#0e1428);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 8px 24px #0006}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.grid .card{margin:0}
+.btn,nav button{font:inherit;color:var(--tx);background:#1b2547;border:1px solid #384a7d;border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;transition:transform .12s,box-shadow .2s,border-color .2s}
+.btn:hover:not(:disabled),nav button:hover{transform:translateY(-2px);border-color:var(--cy);box-shadow:0 0 14px #22d3ee55}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.primary{background:linear-gradient(90deg,#0891b2,#7c3aed);border-color:#67e8f9;font-weight:700}
+.huge{font-size:1.25rem;padding:14px 26px}.ghostbtn{background:transparent}
+.on,nav button.on{border-color:var(--cy);background:#0e3a52;box-shadow:inset 0 -3px var(--cy)}
+.actions,.tabs,.picker{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+input,select{font:inherit;background:#0a1022;color:var(--tx);border:1px solid #46598f;border-radius:8px;padding:8px;min-height:42px;max-width:100%}
+.coin{width:68px;text-align:center;margin:3px;font-weight:800;color:var(--gold)}
+.muted{color:var(--mut);font-size:.92rem}.eyebrow{color:var(--cy);text-transform:uppercase;letter-spacing:2px;font-size:.78rem;margin:0}
+.howto{color:var(--mut);margin-bottom:8px}summary{cursor:pointer;font-weight:700;min-height:32px}
+.hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap;border-color:#3b5bb5}.herotext{flex:1;min-width:240px}.herocar{animation:hover 3s ease-in-out infinite;filter:drop-shadow(0 0 18px #22d3ee88)}
+@keyframes hover{50%{transform:translateY(-10px)}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.tile{margin:0;text-align:center}.tile span{color:var(--mut);font-size:.82rem;display:block}.tile b{font-size:1.6rem}
+.bar{height:14px;background:#0a1022;border:1px solid var(--line);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cy),var(--go));transition:width .6s}.bar.boss i{background:linear-gradient(90deg,#ef4444,#f472b6)}
+.mission.locked{opacity:.6}.l1{border-top:4px solid var(--go)}.l2{border-top:4px solid var(--cy)}.l3{border-top:4px solid var(--pu)}
+.big,.chem{font-size:1.4rem;font-weight:700;font-family:"Cambria","Segoe UI",serif;letter-spacing:.5px}.chem{font-size:1.15em}
+.co{color:var(--gold);margin-right:1px}.arrow{color:var(--cy);font-size:1.8rem;align-self:center}.plus{align-self:center;font-size:1.5rem}
+.equation{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.slot{border:2px dashed;border-radius:14px;padding:8px 10px;text-align:center;min-width:118px}.slot.reactant{border-color:#0e7490;background:#06303d66}.slot.product{border-color:#7e22ce;background:#2e106566}
+.slot.sel{border-style:solid;box-shadow:0 0 16px #facc1577}.slot.over{border-color:var(--gold);transform:scale(1.06)}.slot small{display:block;color:var(--mut);text-transform:uppercase;font-size:.68rem;letter-spacing:1px}
+.fline{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0}.formula{font:700 1.7rem Cambria,"Segoe UI",serif;white-space:nowrap}
+.coblock{font-size:1.5rem;font-weight:900;color:var(--gold);min-width:46px;padding:4px}
+.steppers{display:flex;justify-content:center;gap:4px}.mini{padding:0;width:36px;min-height:36px}
+.tray{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:6px}.tray>span{width:100%;text-align:center}
+.lego{position:relative;font-weight:900;font-size:1.3rem;min-width:54px;min-height:48px;margin-top:8px;border:0;border-radius:6px;color:#08101f;background:var(--cy);box-shadow:inset 0 -5px #0004;touch-action:none;user-select:none}
+.lego:before,.lego:after{content:"";position:absolute;top:-7px;left:9px;width:13px;height:7px;background:inherit;border-radius:3px 3px 0 0}.lego:after{left:auto;right:9px}
+.lego.c1{background:#f87171}.lego.c2{background:#facc15}.lego.c3{background:#4ade80}.lego.c4{background:#c084fc}.lego.c5{background:#fb923c}.lego.picked{outline:3px solid var(--go)}
+.ghost{position:fixed;transform:translate(-50%,-60%);pointer-events:none;z-index:99;padding:10px}.ghost.lego{position:fixed;padding:8px}
+.feedback:not(:empty){border-radius:12px;padding:12px 14px;margin:10px 0;border:2px solid var(--line);background:#0d1530}.feedback.good{border-color:var(--go);background:#062a1a}.feedback.bad{border-color:var(--no);background:#2b0d14;animation:shake .3s}.feedback.info{border-color:var(--cy)}
+@keyframes shake{33%{transform:translateX(-5px)}66%{transform:translateX(5px)}}
+table.score{width:100%;border-collapse:collapse;margin:8px 0}.score th,.score td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}.score caption{text-align:left;font-weight:700}
+.score tr.ok td{background:#10b98118}.score tr.no td{background:#ef444418}.num{display:inline-block;animation:pop .3s;font-weight:800;font-size:1.2rem}@keyframes pop{from{transform:scale(1.8)}}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #9fb4d8;margin-right:6px;vertical-align:-1px}
+.light{font-weight:800;padding:8px 14px;border-radius:30px;display:inline-block}.light.green{background:#14532d;color:#bbf7d0;animation:glow 1.2s infinite alternate}.light.red{background:#5b1420;color:#fecaca}@keyframes glow{to{box-shadow:0 0 22px var(--go)}}
+.molview{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin:10px 0}.side{border:1px solid var(--line);border-radius:14px;padding:10px}.side.reactant{background:#06303d55;border-left:5px solid var(--cy)}.side.product{background:#2e106555;border-left:5px solid var(--pu)}.side h4{margin:0 0 6px}
+.cluster{margin-bottom:8px}.mols{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mol{animation:pop .3s;max-width:100%}
+.zone{border:2px dashed #46598f;border-radius:12px;padding:8px;margin:6px 0}.molbtn{background:none;border:0;padding:2px;cursor:pointer}.traymol{touch-action:none;display:flex;gap:8px;align-items:center;margin-top:6px}
+.react{width:100%;max-width:660px;display:block;margin:auto}.fly{transition:transform 1.4s cubic-bezier(.6,0,.3,1)}
+.track .road{position:relative;height:74px;border-radius:12px;background:repeating-linear-gradient(90deg,#fff8 0 30px,transparent 30px 60px) 0 50%/100% 3px no-repeat,#1f2937;border-block:5px solid var(--cy)}
+.car{position:absolute;top:10px;left:0;transition:left 1s cubic-bezier(.3,1.4,.5,1)}.flag{position:absolute;right:6px;top:14px;font-size:1.8rem}
+.victory{text-align:center}.victory .actions{justify-content:center}
+.bosshud{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.bars{flex:1;min-width:200px}.clock{font-size:2.4rem;font-weight:900;color:var(--cy);min-width:70px;text-align:center}.clock.low{color:var(--no)}.hit{animation:shake .2s 3}
+.modal{position:fixed;inset:0;background:#03050ce8;display:grid;place-items:center;z-index:50;padding:14px;overflow:auto}.modal>.card{max-width:640px;width:100%;margin:auto}
+.quiz{text-align:center}.qtext{font-size:1.2rem}.options{display:grid;gap:8px}.opt.right{border-color:var(--go);background:#14532d;opacity:1!important}.opt.wrong{border-color:var(--no);background:#5b1420}
+.ring{width:78px;height:78px;border-radius:50%;margin:8px auto;display:grid;place-items:center;background:conic-gradient(var(--cy) calc(var(--p)*1%),#1e293b 0)}.ring b{background:#0e1428;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem}
+.radio{display:flex;gap:10px;align-items:center;padding:7px 2px;min-height:40px;cursor:pointer}.radio input{width:20px;height:20px;min-height:0;flex:none}
+.examtime{position:sticky;top:64px;z-index:5;width:max-content;padding:6px 16px;font-weight:800}
+.corr{border-left:5px solid var(--go);padding:8px 12px;margin:10px 0;background:#ffffff08;break-inside:avoid}.corr.no{border-color:var(--no)}
+.chart{display:flex;gap:8px;align-items:flex-end;height:140px}.chart>div{flex:1;max-width:60px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;text-align:center}.chart i{background:linear-gradient(var(--cy),var(--pu));border-radius:5px 5px 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.badge{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;opacity:.45}.badge.got{opacity:1;border-color:var(--gold)}.badge span{font-size:1.8rem;display:block}.badge small{display:block;color:var(--mut)}
+.pick{display:flex;flex-direction:column;align-items:center}
+#toasts{position:fixed;right:12px;bottom:12px;z-index:60;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:90vw}.toast{background:#13213f;border:1px solid var(--cy);border-radius:10px;padding:9px 14px;animation:in .3s}.toast.gold{border-color:var(--gold)}
+.xpfloat{position:fixed;left:50%;top:40%;font-size:2.2rem;font-weight:900;color:var(--gold);text-shadow:0 0 14px #000;pointer-events:none;z-index:55;animation:up 1.3s forwards}@keyframes up{to{transform:translate(-50%,-110px);opacity:0}}
+.spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:55;animation:spark .9s ease-out forwards}@keyframes spark{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+body.paused *{animation-play-state:paused!important}
+body.calm *,body.calm *:before{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
+@media (max-width:600px){nav{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:8px 10px}.tray .lego{min-width:44px}.tray{gap:6px}body{font-size:16px}header{position:static}.brand{width:100%}main{padding:8px 10px 50px}.slot{min-width:104px}.formula{font-size:1.4rem}.herocar{display:none}.examtime{top:4px}}
+@media print{body{background:#fff;color:#000}body:before,header,nav,#toasts,.howto,.actions,main>h1,main .card:not(.printable),.examtime{display:none!important}.printable{border:0;box-shadow:none;background:#fff}.printable *{color:#000!important}.printable .chart i,.printable .bar i{background:#555!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.printable .tile{border:1px solid #999}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="brand">⚛ CHEMISTRY ARENA<small>The Ultimate Equation Balancing Challenge · ICSE Class IX</small></div>
+<div id="hud"></div>
+<button class="btn" id="pausebtn" type="button" aria-label="Pause">⏸ Pause</button>
+<button class="btn" id="mute" type="button"></button>
+<button class="btn" id="gear" type="button" aria-label="Settings">⚙</button></header>
+<nav id="nav" aria-label="Main"></nav>
+<main id="main"></main>
+</div>
+<div class="modal" id="modal" hidden></div>
+<div class="modal" id="pause" hidden><div class="card victory" role="dialog" aria-modal="true" aria-label="Paused"><h2>⏸ Paused</h2><p>All timers are stopped.</p><div class="actions"><button class="btn primary huge" id="resume" type="button">▶ Resume</button><button class="btn" id="restart" type="button">↺ Restart this screen</button></div></div></div>
+<div class="modal" id="settings" hidden><div class="card" role="dialog" aria-modal="true" aria-label="Settings"><h2>Settings</h2>
+<p><label>Attention checkpoint<br><select id="iv"><option value="2">Quick Check: every 2 minutes</option><option value="4">Standard Check: every 4 minutes</option></select></label></p>
+<p><label>Seconds per quiz question<br><select id="qs"><option value="20">20 seconds</option><option value="25">25 seconds</option><option value="30">30 seconds</option></select></label></p>
+<p><label class="radio"><input type="checkbox" id="mo"> <span>Animations on</span></label></p>
+<button class="btn primary" id="closeset" type="button">Save and close</button></div></div>
+<div id="toasts" role="status"></div>
+<noscript><p>Please enable JavaScript to play Chemistry Arena.</p></noscript>
+<script>
+"use strict";
+/* ===== CHEMISTRY ENGINE: parsing and balance checking (no UI code) ===== */
+const Chem = (() => {
+  const SYMBOLS = new Set("H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og".split(" "));
+  const normalise = s => String(s).replace(/[₀-₉]/g, c => "₀₁₂₃₄₅₆₇₈₉".indexOf(c)).replace(/\s+/g, "").replace(/[\[{]/g, "(").replace(/[\]}]/g, ")");
+
+  /* Formula parser: symbols, subscripts, nested brackets */
+  function parse(formula) {
+    const s = normalise(formula);
+    if (!s) throw new Error("Type a formula first.");
+    let i = 0;
+    const number = () => {
+      const m = /^\d+/.exec(s.slice(i));
+      if (!m) return 1;
+      i += m[0].length;
+      const n = Number(m[0]);
+      if (n < 1 || n > 999) throw new Error("Subscripts must be from 1 to 999.");
+      return n;
+    };
+    const group = depth => {
+      const out = {};
+      const add = (e, n) => out[e] = (out[e] || 0) + n;
+      let items = 0;
+      while (i < s.length) {
+        const c = s[i];
+        if (c === "(") {
+          i++;
+          const inner = group(depth + 1);
+          if (s[i] !== ")") throw new Error("A bracket is not closed.");
+          i++;
+          const n = number();
+          for (const e in inner) add(e, inner[e] * n);
+        } else if (c === ")") {
+          if (!depth) throw new Error("There is an extra closing bracket.");
+          break;
+        } else {
+          const m = /^[A-Z][a-z]?/.exec(s.slice(i));
+          if (!m) throw new Error(`Unexpected "${c}". Symbols start with a capital letter; do not type a coefficient.`);
+          let sym = m[0];
+          if (!SYMBOLS.has(sym)) throw new Error(`"${sym}" is not an element symbol.`);
+          i += sym.length;
+          add(sym, number());
+        }
+        items++;
+      }
+      if (!items) throw new Error("Empty brackets or formula.");
+      return out;
+    };
+    return group(0);
+  }
+
+  function equation(text) {
+    const [l, r] = text.split(">");
+    const side = x => x.split("+").map(f => f.trim());
+    const left = side(l), right = side(r);
+    return { left, right, all: [...left, ...right], nl: left.length };
+  }
+
+  /* Atom totals = coefficient x atoms in one formula unit, added over a side */
+  function totals(formulas, coeffs) {
+    const t = {};
+    formulas.forEach((f, k) => { const p = parse(f); for (const e in p) t[e] = (t[e] || 0) + p[e] * (coeffs[k] || 0); });
+    return t;
+  }
+
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+
+  /* Every element is compared separately, never just the total number of atoms */
+  function check(eq, coeffs) {
+    const L = totals(eq.left, coeffs.slice(0, eq.nl)), R = totals(eq.right, coeffs.slice(eq.nl));
+    const els = [...new Set(eq.all.flatMap(f => Object.keys(parse(f))))];
+    const rows = els.map(el => ({ el, l: L[el] || 0, r: R[el] || 0, ok: (L[el] || 0) === (R[el] || 0) }));
+    const filled = coeffs.length === eq.all.length && coeffs.every(c => Number.isInteger(c) && c > 0);
+    const balanced = filled && rows.every(x => x.ok);
+    const factor = filled ? coeffs.reduce(gcd) : 0;
+    return { rows, balanced, factor, correct: balanced && factor === 1 };
+  }
+
+  /* Independent validator used ONLY to audit the answer keys (exact fraction arithmetic).
+     Returns the unique smallest whole-number coefficients, or null. */
+  function solve(eq) {
+    const parsed = eq.all.map(parse);
+    const els = [...new Set(parsed.flatMap(Object.keys))];
+    const n = eq.all.length;
+    const fr = (a, b = 1) => { const g = gcd(a, b) || 1; if (b < 0) { a = -a; b = -b; } return [a / g, b / g]; };
+    const sub = (x, y) => fr(x[0] * y[1] - y[0] * x[1], x[1] * y[1]);
+    const mul = (x, y) => fr(x[0] * y[0], x[1] * y[1]);
+    const M = els.map(e => parsed.map((p, k) => fr((p[e] || 0) * (k < eq.nl ? 1 : -1))));
+    const piv = [];
+    let r = 0;
+    for (let c = 0; c < n && r < M.length; c++) {
+      const q = M.findIndex((row, i) => i >= r && row[c][0]);
+      if (q < 0) continue;
+      [M[r], M[q]] = [M[q], M[r]];
+      const inv = fr(M[r][c][1], M[r][c][0]);
+      M[r] = M[r].map(v => mul(v, inv));
+      M.forEach((row, i) => { if (i !== r && row[c][0]) { const f = row[c]; M[i] = row.map((v, j) => sub(v, mul(f, M[r][j]))); } });
+      piv[r++] = c;
+    }
+    const free = [...Array(n).keys()].filter(c => !piv.includes(c));
+    if (free.length !== 1) return null;
+    const x = Array(n).fill(null);
+    x[free[0]] = [1, 1];
+    piv.forEach((c, i) => x[c] = fr(-M[i][free[0]][0], M[i][free[0]][1]));
+    const lcm = x.reduce((a, v) => a / gcd(a, v[1]) * v[1], 1);
+    let ints = x.map(v => v[0] * (lcm / v[1]));
+    const g = ints.reduce(gcd);
+    ints = ints.map(v => v / g);
+    return ints.every(v => v > 0) ? ints : null;
+  }
+  return { parse, equation, totals, check, solve, gcd };
+})();
+
+/* ===== QUESTION BANK: [id, level, equation, coefficients, type, teacher's strategy, condition/note] ===== */
+const RAW = [
+["B01",1,"H2 + O2 > H2O",[2,1,2],"Combination","Oxygen comes in pairs on the left, so you need an even number of O atoms: make 2 water molecules, then fix hydrogen."],
+["B02",1,"N2 + H2 > NH3",[1,3,2],"Combination","N₂ gives 2 nitrogen atoms, so make 2 NH₃. Then count the hydrogen needed.","Reversible reaction, shown here with a single arrow for balancing."],
+["B03",1,"Na + Cl2 > NaCl",[2,1,2],"Combination","Cl₂ gives 2 chlorine atoms, so make 2 NaCl. Then fix sodium."],
+["B04",1,"Mg + O2 > MgO",[2,1,2],"Combination","O₂ gives 2 oxygen atoms, so make 2 MgO. Then fix magnesium."],
+["B05",1,"Fe + S > FeS",[1,1,1],"Combination","Count first! Some equations are already balanced with a coefficient of 1 everywhere.","Needs heating."],
+["B06",1,"Ca + O2 > CaO",[2,1,2],"Combination","O₂ gives 2 oxygen atoms, so make 2 CaO. Then fix calcium."],
+["B07",1,"K + Cl2 > KCl",[2,1,2],"Combination","Start with the diatomic molecule Cl₂."],
+["B08",1,"H2 + Cl2 > HCl",[1,1,2],"Combination","One H₂ and one Cl₂ give enough atoms for two HCl."],
+["B09",1,"C + O2 > CO2",[1,1,1],"Combination","Count before changing anything."],
+["B10",1,"SO2 + O2 > SO3",[2,1,2],"Combination","O₂ adds 2 oxygen atoms, and each SO₂ needs just 1 more.","Catalyst and heat; reversible."],
+["B11",1,"Cu + O2 > CuO",[2,1,2],"Combination","Balance oxygen first, then copper.","Needs heating."],
+["B12",1,"H2O2 > H2O + O2",[2,2,1],"Decomposition","Oxygen is the odd one out. Try 2 H₂O₂."],
+["B13",1,"HgO > Hg + O2",[2,2,1],"Decomposition","O₂ needs 2 oxygen atoms, so start with 2 HgO.","Needs heating."],
+["B14",1,"CO + O2 > CO2",[2,1,2],"Combination","O₂ gives 2 atoms, and each CO needs 1."],
+["B15",1,"Zn + O2 > ZnO",[2,1,2],"Combination","Make 2 ZnO to use both oxygen atoms.","Needs heating."],
+["B16",1,"H2O > H2 + O2",[2,2,1],"Decomposition","O₂ needs 2 water molecules.","By electrolysis of acidified water."],
+["B17",1,"CaO + H2O > Ca(OH)2",[1,1,1],"Combination","The bracket (OH)₂ means 2 O and 2 H. Count carefully."],
+["B18",1,"Na + O2 > Na2O",[4,1,2],"Combination","Make 2 Na₂O to use O₂, then count sodium."],
+
+["I01",2,"Al + O2 > Al2O3",[4,3,2],"Combination","Oxygen is 2 on one side and 3 on the other. Use their LCM, 6."],
+["I02",2,"KClO3 > KCl + O2",[2,2,3],"Decomposition","Oxygen: 3 per KClO₃ and 2 per O₂. Use the LCM, 6.","Heat with MnO₂ catalyst."],
+["I03",2,"Zn + HCl > ZnCl2 + H2",[1,2,1,1],"Displacement","ZnCl₂ needs 2 chlorine atoms, so start with HCl."],
+["I04",2,"Na2CO3 + HCl > NaCl + H2O + CO2",[1,2,2,1,1],"Double decomposition","Start with sodium, then chlorine. Check oxygen last."],
+["I05",2,"Fe2O3 + CO > Fe + CO2",[1,3,2,3],"Reduction","Each CO takes one O atom. Fe₂O₃ has 3 to remove. Balance Fe last.","Takes place at high temperature."],
+["I06",2,"CaCO3 > CaO + CO2",[1,1,1],"Decomposition","Count every element before changing anything.","Needs heating."],
+["I07",2,"Mg + HCl > MgCl2 + H2",[1,2,1,1],"Displacement","MgCl₂ needs 2 chlorine atoms."],
+["I08",2,"Na + H2O > NaOH + H2",[2,2,2,1],"Displacement","H₂ makes hydrogen awkward. Try 2 H₂O first."],
+["I09",2,"CH4 + O2 > CO2 + H2O",[1,2,1,2],"Combustion","Balance C, then H, and leave O₂ for last."],
+["I10",2,"Fe + Cl2 > FeCl3",[2,3,2],"Combination","Chlorine: 2 on the left, 3 on the right. Use the LCM, 6.","Needs heating."],
+["I11",2,"AgNO3 + CaCl2 > AgCl + Ca(NO3)2",[2,1,2,1],"Double decomposition","Treat NO₃ as one block: there are 2 of them in Ca(NO₃)₂."],
+["I12",2,"BaCl2 + Na2SO4 > BaSO4 + NaCl",[1,1,1,2],"Double decomposition","Treat SO₄ as one block, then check sodium and chlorine."],
+["I13",2,"CaCO3 + HCl > CaCl2 + H2O + CO2",[1,2,1,1,1],"Double decomposition","CaCl₂ needs 2 chlorine atoms."],
+["I14",2,"NaHCO3 > Na2CO3 + H2O + CO2",[2,1,1,1],"Decomposition","Na₂CO₃ needs 2 sodium atoms.","Needs heating."],
+["I15",2,"Ca(OH)2 + HCl > CaCl2 + H2O",[1,2,1,2],"Neutralisation","Fix chlorine first, then water."],
+["I16",2,"Fe2O3 + H2 > Fe + H2O",[1,3,2,3],"Reduction","3 oxygen atoms make 3 water molecules.","Needs heating."],
+["I17",2,"Pb3O4 > PbO + O2",[2,6,1],"Decomposition","Lead first suggests 3 PbO, but that leaves 1 O. Double everything.","Needs heating."],
+["I18",2,"P4 + O2 > P2O5",[1,5,2],"Combination","P₄ gives 4 phosphorus atoms. P₂O₅ is the simple formula used at school."],
+["I19",2,"KNO3 > KNO2 + O2",[2,2,1],"Decomposition","O₂ needs 2 spare oxygen atoms.","Needs heating."],
+
+["A01",3,"Al + HCl > AlCl3 + H2",[2,6,2,3],"Displacement","Chlorine comes in 3s and hydrogen in 2s. Try 6 HCl."],
+["A02",3,"Fe + H2O > Fe3O4 + H2",[3,4,1,4],"Displacement","Start with Fe₃O₄: it fixes both Fe and O.","Red-hot iron and steam; reversible."],
+["A03",3,"NH3 + O2 > N2 + H2O",[4,3,2,6],"Combustion","Hydrogen LCM is 6. If O comes out odd, double everything."],
+["A04",3,"Pb(NO3)2 > PbO + NO2 + O2",[2,2,4,1],"Decomposition","Balance Pb and N, then O. An odd O count means double everything.","Needs heating."],
+["A05",3,"NaOH + H2SO4 > Na2SO4 + H2O",[2,1,1,2],"Neutralisation","Treat SO₄ as one block. Fix sodium, then water."],
+["A06",3,"Al2O3 + HCl > AlCl3 + H2O",[1,6,2,3],"Neutralisation","Fix Al, then Cl, then count the water."],
+["A07",3,"Al2(SO4)3 + Ca(OH)2 > Al(OH)3 + CaSO4",[1,3,2,3],"Double decomposition","Treat SO₄ and OH as blocks. Start with the biggest formula."],
+["A08",3,"Al2(SO4)3 + NaOH > Al(OH)3 + Na2SO4",[1,6,2,3],"Double decomposition","Start with Al₂(SO₄)₃ and treat SO₄ and OH as blocks."],
+["A09",3,"C2H5OH + O2 > CO2 + H2O",[1,3,2,3],"Combustion","C first, then H, then O. Do not forget the O inside C₂H₅OH."],
+["A10",3,"C3H8 + O2 > CO2 + H2O",[1,5,3,4],"Combustion","C first, then H, then O₂ last."],
+["A11",3,"NH3 + O2 > NO + H2O",[4,5,4,6],"Oxidation","Hydrogen LCM is 6. If O₂ needs a half, double everything.","Platinum catalyst and heat."],
+["A12",3,"Cu(NO3)2 > CuO + NO2 + O2",[2,2,4,1],"Decomposition","The bracket means 2 N and 6 O. An odd O count means double.","Needs heating."],
+["A13",3,"Ca(OH)2 + H3PO4 > Ca3(PO4)2 + H2O",[3,2,1,6],"Neutralisation","Start with Ca₃(PO₄)₂: it fixes Ca and PO₄."],
+["A14",3,"FeS2 + O2 > Fe2O3 + SO2",[4,11,2,8],"Oxidation","Balance Fe, then S, and O₂ last.","Heating in air."],
+["A15",3,"MnO2 + HCl > MnCl2 + H2O + Cl2",[1,4,1,2,1],"Oxidation","Oxygen fixes water, water fixes HCl, then check chlorine.","Needs heating."],
+["A16",3,"(NH4)2SO4 + NaOH > Na2SO4 + NH3 + H2O",[1,2,1,2,2],"Double decomposition","Treat SO₄ as a block, then sodium, nitrogen and hydrogen."],
+["A17",3,"FeSO4 > Fe2O3 + SO2 + SO3",[2,1,1,1],"Decomposition","Fe₂O₃ needs 2 Fe, so start with 2 FeSO₄.","Strong heating."],
+["A18",3,"Mg3N2 + H2O > Mg(OH)2 + NH3",[1,6,3,2],"Double decomposition","Fix Mg and N from Mg₃N₂, then water."],
+["A19",3,"Al + H2SO4 > Al2(SO4)3 + H2",[2,3,1,3],"Displacement","Treat SO₄ as a block; Al₂(SO₄)₃ needs 3 of them.","Dilute acid."]
+];
+
+/* Every entry is parsed and audited before it can be shown */
+const REJECTED = [];
+const BANK = RAW.map(([id, level, text, coeffs, category, tip, note]) => {
+  try {
+    const eq = Chem.equation(text), key = Chem.solve(eq);
+    if (!key || key.join() !== coeffs.join() || !Chem.check(eq, coeffs).correct) throw new Error("answer key mismatch");
+    return { id, level, text, eq, coeffs, category, tip, note: note || "", atoms: Chem.check(eq, coeffs).rows };
+  } catch (e) { REJECTED.push(id + ": " + e.message); return null; }
+}).filter(Boolean);
+const byId = id => BANK.find(q => q.id === id);
+
+const COLORS = { H:"#f8fafc", O:"#ef4444", C:"#111318", N:"#3b82f6", S:"#facc15", Cl:"#22c55e", Na:"#a855f7", Ca:"#fb923c",
+  Mg:"#a7f3d0", Al:"#cbd5e1", Fe:"#b45309", Zn:"#94a3b8", K:"#f0abfc", Cu:"#d97757", Pb:"#64748b", Mn:"#f9a8d4", Hg:"#e2e8f0", P:"#fdba74", Ba:"#5eead4", Ag:"#e5e7eb" };
+const NAMES = { H:"Hydrogen", O:"Oxygen", C:"Carbon", N:"Nitrogen", S:"Sulphur", Cl:"Chlorine", Na:"Sodium", Ca:"Calcium", Mg:"Magnesium", Al:"Aluminium", Fe:"Iron", Zn:"Zinc", K:"Potassium", Cu:"Copper", Pb:"Lead", Mn:"Manganese", Hg:"Mercury", P:"Phosphorus", Ba:"Barium", Ag:"Silver" };
+
+/* [name, correct formula, wrong, wrong, wrong] */
+const COMPOUNDS = [
+["Water","H2O","HO2","H2O2","OH"],["Carbon dioxide","CO2","CO","C2O","C2O2"],["Ammonia","NH3","N3H","NH4","NH2"],["Sodium chloride","NaCl","NaCl2","Na2Cl","SCl"],
+["Magnesium oxide","MgO","MgO2","Mg2O","MnO"],["Aluminium oxide","Al2O3","Al3O2","AlO","AlO3"],["Calcium carbonate","CaCO3","CaC2O3","Ca2CO3","CaCO2"],
+["Calcium hydroxide","Ca(OH)2","CaOH2","CaOH","Ca2OH"],["Hydrochloric acid","HCl","H2Cl","HCl2","HClO3"],["Sulphuric acid","H2SO4","HSO4","H2SO3","H2S"],
+["Nitric acid","HNO3","H2NO3","HNO2","NH3"],["Sodium hydroxide","NaOH","Na(OH)2","Na2OH","NaH"],["Zinc chloride","ZnCl2","ZnCl","Zn2Cl","ZnCl3"],
+["Aluminium sulphate","Al2(SO4)3","Al3(SO4)2","AlSO4","Al2SO4"],["Sodium carbonate","Na2CO3","NaCO3","Na2CO2","NaHCO3"],["Potassium chlorate","KClO3","KCl3","KClO","K2ClO3"],
+["Lead nitrate","Pb(NO3)2","PbNO3","Pb2NO3","Pb(NO2)2"],["Iron(III) oxide","Fe2O3","Fe3O2","FeO","Fe3O4"]];
+
+/* ===== CORE: state, helpers, scoring, graphics ===== */
+const KEY = "chemistryArena.v1";
+const fresh = () => ({ nick:"", xp:0, streak:0, bestStreak:0, mastered:{}, history:[], hintsUsed:0, missions:{}, badges:{}, weak:{},
+  quiz:{ done:0, total:0, correct:0 }, bests:{}, exams:[], daily:"", learn:{}, car:0, suit:0, interval:2, qsecs:20, sound:true, motion:true, activeSec:0, last:null });
+let S = fresh(), storageOK = true;
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === "object") S = Object.assign(fresh(), d); } catch (e) { storageOK = false; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOK = false; } };
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const btn = (label, fn, cls = "") => { const b = el("button", "btn " + cls, label); b.type = "button"; b.onclick = fn; return b; };
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.random() * a.length | 0];
+const fmt = f => esc(f).replace(/([A-Za-z)])(\d+)/g, "$1<sub>$2</sub>");
+const fmtText = t => t.replace(/([A-Za-z)])([₀-₉]+)/g, (m, a, d) => a + "<sub>" + [...d].map(c => "₀₁₂₃₄₅₆₇₈₉".indexOf(c)).join("") + "</sub>");
+const eqHTML = (q, co) => {
+  const side = (fs, off) => fs.map((f, i) => `<span class="term">${co && co[off + i] > 1 ? `<b class="co">${co[off + i]}</b>` : ""}${fmt(f)}</span>`).join(" + ");
+  return `<span class="chem"><span class="lhs">${side(q.eq.left, 0)}</span> <span class="arrow">→</span> <span class="rhs">${side(q.eq.right, q.eq.nl)}</span></span>`;
+};
+const nameOf = e => NAMES[e] || e;
+const atomDot = e => `<i class="dot" style="background:${COLORS[e] || "#999"}"></i>`;
+const reduced = () => !S.motion || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---- sound (generated, no files) ---- */
+let AC;
+function beep(kind) {
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const seq = { ok:[523,659,784], bad:[220,175], tap:[440], win:[523,659,784,1047,1319], tick:[880] }[kind];
+    seq.forEach((f, i) => {
+      const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + i * .09;
+      o.frequency.value = f; o.type = kind === "bad" ? "sawtooth" : "triangle";
+      g.gain.setValueAtTime(.07, t); g.gain.exponentialRampToValueAtTime(.001, t + .15);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .16);
+    });
+  } catch (e) { /* audio unavailable */ }
+}
+
+/* ---- toasts and particles ---- */
+function toast(msg, cls = "") {
+  const t = el("div", "toast " + cls, msg);
+  $("#toasts").append(t);
+  setTimeout(() => t.remove(), 3200);
+}
+function burst(x = innerWidth / 2, y = innerHeight / 3, n = 28) {
+  if (reduced()) return;
+  const cols = ["#22d3ee","#a855f7","#facc15","#22c55e","#ef4444","#fff"];
+  for (let i = 0; i < n; i++) {
+    const p = el("i", "spark"), a = Math.random() * 6.283, d = 60 + Math.random() * 180;
+    p.style.cssText = `left:${x}px;top:${y}px;background:${pick(cols)};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px`;
+    document.body.append(p);
+    setTimeout(() => p.remove(), 900);
+  }
+}
+
+/* ---- rewards ---- */
+const RANKS = ["Lab Rookie","Atom Scout","Bond Builder","Formula Driver","Reaction Ace","Equation Master","Arena Legend"];
+const playerLevel = () => Math.floor(S.xp / 600) + 1;
+const rank = () => RANKS[Math.min(RANKS.length - 1, playerLevel() - 1)];
+const BADGES = {
+  first:["🧪","First Reaction","Balance your first equation"], streak3:["🔥","Hat-trick","3 correct in a row"], streak10:["⚡","Unstoppable","10 correct in a row"],
+  solo:["🧠","No Training Wheels","Master 10 equations"], m25:["🛠️","Atom Engineer","Master 25 equations"], quiz:["⏱️","Sharp Focus","All 3 right in a checkpoint"],
+  learn:["📘","Briefed","Finish all 4 learning steps"], boss:["👑","Boss Breaker","Defeat the Chemistry Master"], exam:["🎓","Exam Ready","Score 80% or more in a 20+ question test"],
+  daily:["📅","Daily Driver","Solve a daily challenge"], gold:["🥇","Gold Circuit","A perfect mission"], champion:["🏆","Chemistry Champion","Complete all six missions"]
+};
+function award(id) {
+  if (S.badges[id]) return;
+  S.badges[id] = Date.now(); save();
+  toast(`${BADGES[id][0]} Achievement unlocked: <b>${BADGES[id][1]}</b>`, "gold"); beep("win");
+}
+function addXP(n, why) {
+  const before = playerLevel();
+  S.xp += n; save(); refreshHUD();
+  const f = el("div", "xpfloat", `+${n} XP`); document.body.append(f); setTimeout(() => f.remove(), 1300);
+  if (why) toast(`+${n} XP · ${why}`);
+  if (playerLevel() > before) toast(`⬆️ Level ${playerLevel()}: ${rank()}`, "gold");
+}
+function tagsOf(q) {
+  const t = [q.category];
+  if (q.eq.right.length > 1) t.push("Multiple products");
+  if (q.eq.all.length >= 4) t.push("Equations with four or more substances");
+  if (q.eq.all.some(f => /\(|SO4|NO3|CO3|PO4|OH/.test(f))) t.push("Polyatomic radicals");
+  if (q.eq.all.filter(f => Chem.parse(f).O).length >= 3) t.push("Oxygen atom balancing");
+  return t;
+}
+/* One record per answered attempt. res = Chem.check result or null */
+function record(q, ok, { hints = 0, time = 0, mode = "practice", res = null } = {}) {
+  S.history.push({ q: q.id, level: q.level, ok, hints, time: Math.round(time), mode, ts: Date.now() });
+  if (S.history.length > 1500) S.history.splice(0, S.history.length - 1500);
+  if (!ok && res) res.rows.filter(r => !r.ok).forEach(r => S.weak[r.el] = (S.weak[r.el] || 0) + 1);
+  S.last = { ts: Date.now(), mode, q: q.id };
+  save();
+}
+function reward(q, { hints = 0, revealed = false, time = 0 } = {}) {
+  if (revealed) { toast("Solution was shown, so no XP this time. Try another on your own!"); return; }
+  S.streak++; S.bestStreak = Math.max(S.streak, S.bestStreak);
+  addXP(100, "correct");
+  if (!hints) { addXP(50, "no hints bonus"); S.mastered[q.id] = 1; }
+  if (S.streak % 3 === 0) addXP(75, `${S.streak}-streak bonus`);
+  const m = Object.keys(S.mastered).length;
+  award("first"); if (S.streak >= 3) award("streak3"); if (S.streak >= 10) award("streak10"); if (m >= 10) award("solo"); if (m >= 25) award("m25");
+  save(); refreshHUD();
+}
+const stats = (list = S.history) => {
+  const n = list.length, c = list.filter(h => h.ok).length;
+  return { n, c, w: n - c, acc: n ? Math.round(100 * c / n) : null, avg: n ? Math.round(list.reduce((a, h) => a + h.time, 0) / n) : 0 };
+};
+const pct = v => v == null ? "–" : v + "%";
+
+/* ---- SVG molecules ---- */
+function molSVG(formula, size = 11) {
+  const atoms = Object.entries(Chem.parse(formula)).flatMap(([e, n]) => Array(n).fill(e));
+  /* schematic layout: the least frequent non-hydrogen atom sits in the middle of small molecules */
+  const count = e => atoms.filter(x => x === e).length;
+  const order = atoms.length > 2 ? [...atoms].sort((a, b) => (a === "H") - (b === "H") || count(a) - count(b)) : atoms;
+  const n = order.length;
+  const pts = order.map((e, i) => {
+    if (n === 1) return [0, 0, e];
+    if (n === 2) return [(i ? 1 : -1) * size * .8, 0, e];
+    if (n <= 5) {
+      if (!i) return [0, 0, e];
+      const a = n === 3 ? [2.62, .52][i - 1] : -1.571 + (i - 1) * 6.283 / (n - 1) + (n === 5 ? .785 : 0);
+      return [size * 1.6 * Math.cos(a), size * 1.6 * Math.sin(a), e];
+    }
+    const r = size * 1.3 * Math.sqrt(i), a = i * 2.4;
+    return [r * Math.cos(a), r * Math.sin(a), e];
+  });
+  const ext = Math.max(...pts.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1])))) + size + 2;
+  return `<svg class="mol" width="${ext * 2}" height="${ext * 2}" viewBox="${-ext} ${-ext} ${ext * 2} ${ext * 2}" role="img" aria-label="${esc(formula)} molecule or formula unit">` +
+    pts.map(([x, y, e]) => `<g><circle cx="${x}" cy="${y}" r="${size}" fill="${COLORS[e] || "#999"}" stroke="#9fb4d8" stroke-width="1.2"/><text x="${x}" y="${y}" dy=".35em" text-anchor="middle" font-size="${size * .95}" font-weight="700" fill="${["C","N","O","Pb","Fe","Mn","P"].includes(e) && e !== "P" ? "#fff" : "#111"}">${e}</text></g>`).join("") + "</svg>";
+}
+const sideSVG = (formulas, co) => formulas.map((f, i) => {
+  const n = co[i] || 0;
+  return `<div class="cluster"><div class="mols">${Array(Math.min(n, 12)).fill(molSVG(f, 9)).join("") || "<em>none yet</em>"}</div><small>${n} × ${fmt(f)}</small></div>`;
+}).join("");
+
+/* ---- original vehicle art ---- */
+const CARS = [["Ion","#22d3ee"],["Ember","#f97316"],["Volt","#facc15"],["Venom","#22c55e"],["Nova","#a855f7"],["Crimson","#ef4444"],["Aurora","#f8fafc"]];
+const carSVG = (i = S.car, w = 92) => { const c = CARS[i][1]; return `<svg width="${w}" height="${w * .46}" viewBox="0 0 100 46" aria-label="${CARS[i][0]} racer"><path d="M4 30 L12 21 L34 18 L46 7 L68 8 L80 19 L96 24 L97 33 L4 35Z" fill="${c}"/><path d="M40 18 L49 11 L64 11 L72 19Z" fill="#0b1224"/><path d="M2 16 h14 v4 H2z" fill="${c}"/><path d="M12 27 H86" stroke="#0b1224" stroke-width="2"/>${[24,76].map(x => `<circle cx="${x}" cy="35" r="9" fill="#05070d" stroke="#7dd3fc" stroke-width="2"/><circle cx="${x}" cy="35" r="3" fill="#cbd5e1"/>`).join("")}</svg>`; };
+const SUITS = ["#22d3ee","#f97316","#facc15","#22c55e","#a855f7","#ef4444","#f8fafc"];
+const heroSVG = (i = S.suit, w = 54) => `<svg width="${w}" height="${w * 1.2}" viewBox="0 0 50 60" aria-label="Your character"><circle cx="25" cy="15" r="12" fill="#c98e68"/><path d="M12 14 Q14 0 27 2 Q40 3 38 15 L32 8 Q22 12 12 14Z" fill="#1c1917"/><rect x="15" y="12" width="20" height="6" rx="3" fill="#7dd3fc" opacity=".75"/><path d="M8 60 L11 34 Q25 24 39 34 L42 60Z" fill="${SUITS[i]}"/><path d="M25 31 L25 60" stroke="#0b1224" stroke-width="2"/><circle cx="18" cy="42" r="4" fill="#0b1224"/></svg>`;
+
+/* ===== EQUATION PLAYER: used by builder, races, daily challenge and boss ===== */
+let currentPlayer = null;
+function hintFor(q, co, n) {
+  const res = Chem.check(q.eq, co), bad = res.rows.filter(r => !r.ok);
+  if (n === 1) return `Count the atoms of each element on both sides. This equation contains: ${res.rows.map(r => nameOf(r.el)).join(", ")}. A coefficient multiplies every atom in its formula.`;
+  if (n === 2) {
+    if (!bad.length) return res.balanced && res.factor > 1 ? `All elements match, but every coefficient can be divided by ${res.factor}.` : "Every element matches. Press Check.";
+    return "Unbalanced now: " + bad.map(r => `<b>${nameOf(r.el)}</b> (${r.l} left, ${r.r} right)`).join("; ") + ".";
+  }
+  if (n === 3) return fmtText(q.tip);
+  const k = stepOrder(q).find(s => co[s.i] !== q.coeffs[s.i]);
+  return k ? `One step: put <b>${q.coeffs[k.i]}</b> in front of <b>${fmt(q.eq.all[k.i])}</b> to work towards balancing ${nameOf(k.el)}.` : "Your coefficients are already right. Press Check.";
+}
+/* Order in which a student can fix coefficients: elements found in the fewest substances first */
+function stepOrder(q) {
+  const els = q.atoms.map(r => r.el), where = e => q.eq.all.map((f, i) => Chem.parse(f)[e] ? i : -1).filter(i => i >= 0);
+  const seen = new Set(), out = [];
+  els.sort((a, b) => where(a).length - where(b).length).forEach(e => where(e).sort((i, j) => Chem.parse(q.eq.all[j])[e] - Chem.parse(q.eq.all[i])[e]).forEach(i => { if (!seen.has(i)) { seen.add(i); out.push({ i, el: e }); } }));
+  return out;
+}
+function solutionHTML(q) {
+  const steps = stepOrder(q).map(s => `<li>For <b>${nameOf(s.el)}</b>: coefficient of ${fmt(q.eq.all[s.i])} is <b>${q.coeffs[s.i]}</b>.</li>`).join("");
+  const rows = Chem.check(q.eq, q.coeffs).rows.map(r => `${atomDot(r.el)}${r.el}: ${r.l} = ${r.r}`).join(" &nbsp; ");
+  return `<div class="solution"><p><b>Strategy:</b> ${fmtText(q.tip)}</p><ol>${steps}</ol><p class="big">${eqHTML(q, q.coeffs)}</p><p>Atom check: ${rows}</p><p><small>${q.category} reaction. ${q.note ? fmtText(q.note) : ""} Only coefficients changed; every formula stays the same.</small></p></div>`;
+}
+function whyWrong(q, co, res) {
+  if (res.balanced) return `Atoms match, but this is not the smallest whole-number ratio. Divide every coefficient by ${res.factor}.`;
+  return res.rows.filter(r => !r.ok).map(r => `<b>${nameOf(r.el)}</b>: ${r.l} atom${r.l === 1 ? "" : "s"} on the left but ${r.r} on the right, so ${r.l > r.r ? r.l - r.r + " would vanish" : r.r - r.l + " would appear from nowhere"}.`).join("<br>") + "<br><small>Conservation of mass: a reaction only rearranges atoms. Adjust coefficients, never subscripts.</small>";
+}
+
+function makePlayer(host, q, opts = {}) {
+  const o = { live: true, hints: true, mode: "practice", maxTries: 3, ...opts };
+  const co = Array(q.eq.all.length).fill(1);
+  let sel = 0, hint = 0, tries = 0, done = false, revealed = false, started = Date.now(), pausedMs = 0;
+  const maxBlock = q.level === 3 ? 12 : 6;
+  host.innerHTML = "";
+  const eqBox = el("div", "equation card"), tray = el("div", "tray"), actions = el("div", "actions"), fb = el("div", "feedback"), board = el("div", "board"), mols = el("div", "molview");
+  fb.setAttribute("aria-live", "polite");
+  const set = (i, v) => { if (done) return; co[i] = Math.max(1, Math.min(20, v)); sel = i; beep("tap"); fb.innerHTML = ""; draw(); };
+
+  function draw() {
+    const active = document.activeElement?.dataset?.k;
+    eqBox.innerHTML = "";
+    q.eq.all.forEach((f, i) => {
+      if (i === q.eq.nl) eqBox.append(el("span", "arrow", "→")); else if (i) eqBox.append(el("span", "plus", "+"));
+      const slot = el("div", `slot ${i < q.eq.nl ? "reactant" : "product"} ${sel === i && !done ? "sel" : ""}`);
+      slot.dataset.slot = i;
+      const c = btn(co[i], () => { sel = i; draw(); }, "coblock"); c.dataset.k = "c" + i; c.setAttribute("aria-label", `Coefficient ${co[i]} of ${f}. Select, then choose a block or type a number.`);
+      const ctr = el("div", "steppers");
+      const minus = btn("−", () => set(i, co[i] - 1), "mini"), plus = btn("+", () => set(i, co[i] + 1), "mini"), x = btn("×", () => set(i, 1), "mini");
+      minus.dataset.k = "m" + i; plus.dataset.k = "p" + i; minus.setAttribute("aria-label", "Decrease coefficient of " + f); plus.setAttribute("aria-label", "Increase coefficient of " + f); x.setAttribute("aria-label", "Remove coefficient of " + f);
+      ctr.append(minus, plus, x);
+      const line = el("div", "fline"); line.append(c, el("span", "formula", fmt(f)));
+      slot.append(el("small", "", i < q.eq.nl ? "Reactant" : "Product"), line, ctr);
+      slot.onclick = e => { if (!e.target.closest("button")) { sel = i; draw(); } };
+      eqBox.append(slot);
+    });
+    if (active) $(`[data-k="${active}"]`, eqBox)?.focus();
+    const res = Chem.check(q.eq, co);
+    if (o.live || done) {
+      board.innerHTML = `<table class="score"><caption>Atom balance scoreboard</caption><thead><tr><th>Element</th><th>Reactants</th><th>Products</th><th>Status</th></tr></thead><tbody>${res.rows.map(r => `<tr class="${r.ok ? "ok" : "no"}"><td>${atomDot(r.el)}${nameOf(r.el)}</td><td><span class="num">${r.l}</span></td><td><span class="num">${r.r}</span></td><td>${r.ok ? "✔ Balanced" : "✖ Not balanced"}</td></tr>`).join("")}</tbody></table><div class="light ${res.balanced ? "green" : "red"}">${res.balanced ? "● All atoms match" : "▲ Atoms do not match yet"}</div>`;
+      mols.innerHTML = `<div class="side reactant"><h4>Reactant atoms</h4>${sideSVG(q.eq.left, co.slice(0, q.eq.nl))}</div><div class="side product"><h4>Product atoms</h4>${sideSVG(q.eq.right, co.slice(q.eq.nl))}</div>`;
+    } else { board.innerHTML = `<p class="muted">Scoreboard hidden. Count the atoms yourself; it appears after you answer.</p>`; mols.innerHTML = ""; }
+  }
+
+  /* pointer-based drag (mouse, touch, pen) plus click-to-place */
+  tray.append(el("span", "muted", "Coefficient blocks: drag onto a formula, or select a formula and tap a block"));
+  for (let n = 1; n <= maxBlock; n++) {
+    const b = btn(n, () => {}, "lego c" + (n % 6));
+    b.onclick = e => { if (e.detail === 0 || !b.dragged) set(sel, n); b.dragged = false; };
+    b.onpointerdown = e => {
+      if (done) return;
+      const sx = e.clientX, sy = e.clientY; let ghost = null; b.dragged = false;
+      const move = ev => {
+        if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) { ghost = el("div", "ghost lego", n); document.body.append(ghost); b.dragged = true; }
+        if (ghost) { ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px"; $$(".slot", eqBox).forEach(s => s.classList.remove("over")); document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".slot")?.classList.add("over"); }
+      };
+      const up = ev => {
+        removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+        if (!ghost) return;
+        ghost.remove();
+        const s = ev.type === "pointerup" && document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".slot");
+        if (s && eqBox.contains(s)) set(Number(s.dataset.slot), n); else draw();
+      };
+      addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+    };
+    tray.append(b);
+  }
+
+  const say = (cls, html) => { fb.className = "feedback " + cls; fb.innerHTML = html; };
+  const elapsed = () => (Date.now() - started - pausedMs) / 1000;
+  function finish(ok, res) { done = true; draw(); o.onDone && o.onDone({ ok, hints: hint, revealed, time: elapsed(), res, tries }); }
+  function check(timeout) {
+    if (done) return;
+    const res = Chem.check(q.eq, co), ok = res.correct;
+    tries++;
+    if (!revealed) record(q, ok, { hints: hint, time: elapsed(), mode: o.mode, res });
+    if (ok) {
+      beep("ok"); const r = eqBox.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + 30);
+      say("good", `<b>Correct!</b> ${eqHTML(q, co)}<br>Every element balances independently. Mass is conserved.`);
+      if (o.reward !== false) reward(q, { hints: hint, revealed, time: elapsed() });
+      finish(true, res);
+    } else {
+      beep("bad"); S.streak = 0; save(); refreshHUD();
+      say("bad", `<b>${timeout ? "Time is up." : "Not yet. Here is why:"}</b><br>${whyWrong(q, co, res)}`);
+      o.onWrong && o.onWrong(res);
+      if (o.single) { fb.innerHTML += solutionHTML(q); finish(false, res); }
+      else if (tries >= o.maxTries && o.hints) { const b = btn("Show the full solution", showSolution, "ghostbtn"); fb.append(b); }
+    }
+  }
+  function showSolution() {
+    if (!done) revealed = true;
+    say("info", solutionHTML(q));
+  }
+  actions.append(btn(o.single ? "Lock in answer" : "✔ Check answer", () => check(), "primary"), btn("↺ Reset", () => { if (done) return; co.fill(1); fb.innerHTML = ""; fb.className = "feedback"; draw(); }));
+  if (o.hints) {
+    const hb = btn("💡 Hint 1 of 4", () => {
+      if (done) return;
+      hint = Math.min(4, hint + 1); S.hintsUsed++; save();
+      say("info", `<b>Hint ${hint}:</b> ${hintFor(q, co, hint)}`);
+      hb.innerHTML = hint < 4 ? `💡 Hint ${hint + 1} of 4` : "💡 Next step";
+    });
+    actions.append(hb, btn("📖 Show explanation", () => {
+      if (!done && !revealed && tries < 1 && !confirm("This shows the full answer and you will earn no XP for this equation. Show it?")) return;
+      showSolution();
+    }));
+  }
+  host.append(eqBox, tray, actions, fb, board, mols);
+  draw();
+  const api = {
+    key: k => { if (/^[1-9]$/.test(k)) set(sel, Number(k)); else if (k === "ArrowUp") set(sel, co[sel] + 1); else if (k === "ArrowDown") set(sel, co[sel] - 1); else return false; return true; },
+    check, addPause: ms => pausedMs += ms, get done() { return done; }, host
+  };
+  currentPlayer = api;
+  return api;
+}
+
+/* ===== SCREENS ===== */
+const SCREENS = {};
+let route = "home", routeArg = null, cleanup = [];
+const NAV = [["home","🏠 Dashboard"],["learn","📘 Start Learning"],["builder","🧱 Equation Builder"],["race","🏎️ Racing Challenges"],["quiz","⚡ Quick Quiz Arena"],["boss","👾 Boss Battles"],["exam","📝 Exam Practice"],["progress","📊 My Progress"],["reference","🔬 Formula Reference"]];
+const GAMEPLAY = ["learn","builder","blocks","race","daily","boss","exam"];
+function go(name, arg) {
+  cleanup.splice(0).forEach(f => f());
+  currentPlayer = null; route = name; routeArg = arg;
+  const main = $("#main"); main.innerHTML = "";
+  $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.r === (name === "blocks" ? "builder" : name === "daily" ? "home" : name)));
+  SCREENS[name](main, arg);
+  refreshHUD(); window.scrollTo(0, 0);
+}
+function refreshHUD() {
+  const h = $("#hud"); if (!h) return;
+  h.innerHTML = `<span>Lv ${playerLevel()}</span><span>⭐ ${S.xp} XP</span><span>🔥 ${S.streak}</span>`;
+}
+const head = (title, instructions) => `<h1>${title}</h1><details class="howto"><summary>How to play</summary><p>${instructions}</p></details>`;
+
+/* ---- missions ---- */
+const half = (level, part) => { const a = BANK.filter(q => q.level === level), m = Math.ceil(a.length / 2); return part ? a.slice(m) : a.slice(0, m); };
+const MISSIONS = [
+  ["Hydrogen Highway",1,0,"Spark Lab","Bunsen burner"],["Oxygen Speedway",1,1,"Oxide Lab","Gas jar"],
+  ["Molecule Mountain",2,0,"Crystal Lab","Beaker set"],["Formula Drift",2,1,"Reaction Lab","Conical flask"],
+  ["Reaction Raceway",3,0,"Fusion Lab","Burette"],["Conservation Grand Prix",3,1,"Champion's Lab","Precision balance"]
+].map((m, i) => ({ i, name: m[0], level: m[1], pool: () => half(m[1], m[2]), lab: m[3], kit: m[4] }));
+const LEVELS = { 1:["Atom Explorer","Beginner"], 2:["Formula Racer","Intermediate"], 3:["Chemistry Champion","Advanced"] };
+const unlocked = i => i === 0 || !!S.missions[i - 1]?.done;
+const doneCount = () => MISSIONS.filter(m => S.missions[m.i]?.done).length;
+const daily = () => { const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; const n = [...day].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7); return { day, q: BANK[n % BANK.length] }; };
+
+SCREENS.home = main => {
+  const s = stats(), m = Object.keys(S.mastered).length, next = MISSIONS.find(x => !S.missions[x.i]?.done) || MISSIONS[5], d = daily();
+  main.innerHTML = `<section class="hero card"><div class="avatar">${heroSVG(S.suit, 70)}</div><div class="herotext"><p class="eyebrow">Every Atom Counts. Every Mission Matters.</p><h1>Welcome${S.nick ? ", " + esc(S.nick) : " to the Arena"}</h1><p>${rank()} · Player level ${playerLevel()}</p><label>Nickname <input id="nick" maxlength="20" value="${esc(S.nick)}" placeholder="Type a nickname" autocomplete="off"></label><div class="actions" id="cta"></div></div><div class="herocar">${carSVG(S.car, 190)}</div></section>
+  <div class="tiles">${[["Total XP",S.xp],["Current streak",S.streak],["Equations mastered",m + " / " + BANK.length],["Accuracy",pct(s.acc)],["Missions done",doneCount() + " / 6"]].map(t => `<div class="tile card"><span>${t[0]}</span><b>${t[1]}</b></div>`).join("")}</div>
+  <div class="card"><h3>Learning progress</h3><div class="bar"><i style="width:${Math.round(100 * m / BANK.length)}%"></i></div></div>
+  <div class="card daily"><h3>📅 Daily challenge ${S.daily === d.day ? "· completed ✔" : "· +100 bonus XP"}</h3><p class="big">${eqHTML(d.q)}</p><div id="dbtn"></div></div>
+  <h2>Missions</h2><div class="grid" id="missions"></div>`;
+  $("#nick").oninput = e => { S.nick = e.target.value.trim(); save(); $(".herotext h1").textContent = S.nick ? "Welcome, " + S.nick : "Welcome to the Arena"; };
+  $("#cta").append(btn("🚀 START MISSION", () => go("race", next.i), "primary huge"), btn("Start Learning", () => go("learn")));
+  $("#dbtn").append(btn("Take the challenge", () => go("daily")));
+  missionCards($("#missions"));
+};
+function missionCards(host) {
+  MISSIONS.forEach(m => {
+    const st = S.missions[m.i], open = unlocked(m.i);
+    const c = el("div", `card mission ${open ? "" : "locked"} l${m.level}`, `<small>Mission ${m.i + 1} · Level ${m.level} ${LEVELS[m.level][0]}</small><h3>${open ? "" : "🔒 "}${m.name}</h3><p class="muted">Reward: ${m.lab}, ${m.kit}, ${CARS[m.i + 1][0]} racer and suit</p><p>${st?.done ? (st.gold ? "🥇 Gold medal" : "✔ Complete") + (st.best ? ` · best ${st.best}s` : "") : open ? "Ready to race" : "Finish the previous mission"}</p>`);
+    const b = btn(st?.done ? "Race again" : "Race", () => go("race", m.i), "primary"); b.disabled = !open; c.append(b); host.append(c);
+  });
+}
+
+SCREENS.daily = main => {
+  const d = daily();
+  main.innerHTML = head("📅 Daily Challenge", "One equation a day. Place coefficients, then press Check answer. The bonus is paid once per day.") + `<div id="p"></div>`;
+  makePlayer($("#p"), d.q, { mode: "daily", onDone: r => { if (r.ok && !r.revealed && S.daily !== d.day) { S.daily = d.day; addXP(100, "daily challenge"); award("daily"); } } });
+};
+
+/* ---- learn ---- */
+SCREENS.learn = main => {
+  let step = 0;
+  main.innerHTML = head("📘 Learn Before Playing", "Four short steps. Each one asks you to do something before it is marked complete.") + `<div class="tabs" id="tabs"></div><div class="card lesson" id="lesson"></div>`;
+  const titles = ["A · Chemical equation","B · Unbalanced","C · Conservation of mass","D · Coefficient vs subscript"];
+  const complete = () => { if (!S.learn[step]) { S.learn[step] = 1; addXP(40, "lesson step"); if (Object.keys(S.learn).length === 4) award("learn"); } tabs(); };
+  const tabs = () => { const t = $("#tabs"); t.innerHTML = ""; titles.forEach((n, i) => t.append(btn((S.learn[i] ? "✔ " : "") + n, () => { step = i; show(); }, i === step ? "on" : ""))); };
+  function show() {
+    tabs(); const L = $("#lesson"); L.innerHTML = "";
+    if (step === 0) {
+      L.innerHTML = `<h2>What is a chemical equation?</h2><p>A short way of writing a chemical reaction. <b>Reactants</b> are what you start with (left). <b>Products</b> are what forms (right). The arrow means "react to give".</p><p class="big">Hydrogen + Oxygen → Water</p><p><b>Your task:</b> tap every <u>reactant</u>.</p><div class="actions" id="opts"></div><p id="msg" aria-live="polite"></p>`;
+      const got = new Set();
+      ["Hydrogen","Water","Oxygen"].forEach(n => { const b = btn(n, () => { if (n === "Water") { beep("bad"); $("#msg").innerHTML = "Water is formed <i>by</i> the reaction, so it is the <b>product</b>. Reactants are on the left of the arrow."; } else { beep("ok"); b.classList.add("picked"); got.add(n); $("#msg").textContent = n + " is a reactant."; if (got.size === 2) { $("#msg").innerHTML = "✔ Both reactants found. Water is the product."; complete(); } } }, "lego"); $("#opts").append(b); });
+    } else if (step === 1) {
+      L.innerHTML = `<h2>What is an unbalanced equation?</h2><p class="big">H<sub>2</sub> + O<sub>2</sub> → H<sub>2</sub>O</p><div class="molview"><div class="side reactant"><h4>Reactants</h4>${sideSVG(["H2","O2"],[1,1])}</div><div class="side product"><h4>Products</h4>${sideSVG(["H2O"],[1])}</div></div><p><b>Your task:</b> count the spheres. Which element has a different number on the two sides?</p><div class="actions" id="opts"></div><p id="msg" aria-live="polite"></p>`;
+      ["Hydrogen","Oxygen","Neither"].forEach(n => $("#opts").append(btn(n, () => { const ok = n === "Oxygen"; beep(ok ? "ok" : "bad"); $("#msg").innerHTML = ok ? "✔ Oxygen: 2 atoms on the left, only 1 on the right. So the equation is <b>unbalanced</b>." : "Count again: hydrogen is 2 on each side, but look at the red oxygen atoms: 2 on the left and 1 on the right."; if (ok) complete(); })));
+    } else if (step === 2) {
+      const atoms = [["H",70,50,60,55],["H",96,50,86,88],["H",70,140,60,145],["H",96,140,86,112],["O",70,235,85,70],["O",100,235,85,130]];
+      const end = [[520,62],[572,62],[520,150],[572,150],[546,85],[546,173]];
+      L.innerHTML = `<h2>Why balance? Law of conservation of mass</h2><p>In a chemical reaction, matter is <b>neither created nor destroyed</b>. Atoms only change partners, so the number of atoms of <b>each element</b> is the same before and after.</p><p class="big">2H<sub>2</sub> + O<sub>2</sub> → 2H<sub>2</sub>O</p><svg class="react" viewBox="0 0 660 270" role="img" aria-label="Atoms rearranging from hydrogen and oxygen molecules into two water molecules"><text x="90" y="18" text-anchor="middle" fill="#67e8f9">LEFT SIDE: Reactants</text><text x="540" y="18" text-anchor="middle" fill="#d8b4fe">RIGHT SIDE: Products</text><path d="M250 135h150m-20-14l22 14-22 14" stroke="#64748b" stroke-width="5" fill="none"/>${[["H",70,60],["H",96,60],["H",70,150],["H",96,150],["O",70,230],["O",104,230]].map(([e,x,y],i) => `<g class="fly" style="transform:translate(${x}px,${y}px)" data-a="${x},${y}" data-b="${end[i][0]},${end[i][1]}"><circle r="${e === "H" ? 15 : 20}" fill="${COLORS[e]}" stroke="#9fb4d8"/><text dy=".35em" text-anchor="middle" fill="${e === "O" ? "#fff" : "#111"}" font-weight="700">${e}</text></g>`).join("")}</svg><p>Count: <b>4 H and 2 O</b> before, <b>4 H and 2 O</b> after.</p><div class="actions" id="opts"></div><p id="msg" aria-live="polite"></p><p class="muted">Colour key: ${["H","O","C","N","S","Cl","Na","Ca"].map(e => atomDot(e) + nameOf(e)).join(" &nbsp; ")}</p>`;
+      let moved = false;
+      $("#opts").append(btn("⚡ React!", () => { moved = !moved; beep("ok"); $$(".fly", L).forEach(g => { const [x, y] = g.dataset[moved ? "b" : "a"].split(","); g.style.transform = `translate(${x}px,${y}px)`; }); $("#msg").textContent = moved ? "Same six atoms, new arrangement. Mass is conserved." : "Back to the reactants."; complete(); }, "primary"));
+    } else {
+      L.innerHTML = `<h2>Coefficient versus subscript</h2><p>A <b class="co">coefficient</b> (the big number in front) says how many molecules. A <b>subscript</b> (small number) says how many atoms are inside one molecule, and it is part of the formula, so <b>never change it</b>.</p><label>Coefficient of water: <input type="range" id="rg" min="1" max="6" value="1"></label><p class="big" id="f"></p><div id="m" class="mols"></div><p id="t"></p><p><b>Your task:</b> set it to show <b>2H<sub>2</sub>O</b>, then answer: how many hydrogen atoms are there?</p><div class="actions" id="opts"></div><p id="msg" aria-live="polite"></p>`;
+      const up = () => { const n = +$("#rg").value; $("#f").innerHTML = `<b class="co">${n}</b>H<sub>2</sub>O`; $("#m").innerHTML = Array(n).fill(molSVG("H2O", 15)).join(""); $("#t").innerHTML = `Coefficient ${n} = <b>${n}</b> water molecule(s). Each has 2 H and 1 O. Total = <b>${2 * n} H</b> and <b>${n} O</b>.`; };
+      $("#rg").oninput = up; up();
+      [2,3,4].forEach(n => $("#opts").append(btn(n + " atoms", () => { const ok = n === 4 && $("#rg").value === "2"; beep(ok ? "ok" : "bad"); $("#msg").innerHTML = ok ? "✔ 2 molecules × 2 H atoms = 4." : $("#rg").value !== "2" ? "First set the slider to 2." : "Multiply the coefficient (2) by the subscript of H (2)."; if (ok) complete(); })));
+    }
+    const nav = el("div", "actions");
+    if (step < 3) nav.append(btn("Next step →", () => { step++; show(); }, "primary")); else nav.append(btn("Go to the Equation Builder →", () => go("builder"), "primary"));
+    L.append(nav);
+  }
+  show();
+};
+
+/* ---- builder ---- */
+let builderLevel = 1, builderIdx = 0;
+const builderTabs = on => { const t = el("div", "tabs"); t.append(btn("Coefficient blocks", () => go("builder"), on === "builder" ? "on" : ""), btn("Atom block lab", () => go("blocks"), on === "blocks" ? "on" : "")); return t; };
+function picker(host, onChange) {
+  const list = () => BANK.filter(q => q.level === builderLevel);
+  const bar = el("div", "picker");
+  const lv = el("select"); lv.setAttribute("aria-label", "Level"); [1,2,3].forEach(l => lv.add(new Option(`Level ${l}: ${LEVELS[l][0]} (${LEVELS[l][1]})`, l))); lv.value = builderLevel;
+  const qs = el("select"); qs.setAttribute("aria-label", "Equation");
+  const fill = () => { qs.innerHTML = ""; list().forEach((q, i) => qs.add(new Option(`${S.mastered[q.id] ? "★ " : ""}${i + 1}. ${q.eq.left.join(" + ")} → ${q.eq.right.join(" + ")}`, i))); qs.value = builderIdx = builderIdx % list().length; };
+  const load = () => onChange(list()[builderIdx]);
+  lv.onchange = () => { builderLevel = +lv.value; builderIdx = 0; fill(); load(); };
+  qs.onchange = () => { builderIdx = +qs.value; load(); };
+  bar.append(lv, qs, btn("Next equation →", () => { builderIdx = (builderIdx + 1) % list().length; fill(); load(); }), btn("🔀 Random", () => { builderIdx = Math.random() * list().length | 0; fill(); load(); }));
+  host.append(bar); fill(); setTimeout(load);
+}
+SCREENS.builder = main => {
+  main.innerHTML = head("🧱 Equation Builder", "Drag a numbered block onto a formula, or tap a formula and then a block. Use −, + and × under a formula, or press number keys. Watch the scoreboard, then press Check answer. Unlimited practice.");
+  main.append(builderTabs("builder"));
+  const p = el("div");
+  picker(main, q => { if (route === "builder") makePlayer(p, q, { mode: "builder" }); });
+  main.append(p);
+};
+SCREENS.blocks = main => {
+  main.innerHTML = head("⚛️ Atom Block Lab", "Build each side from whole molecules (or formula units). Drag a molecule from its tray into its box, or tap the tray. Tap a molecule in a box to remove it. Atoms inside a molecule cannot be split off: that would change the formula. When both sides hold the same atoms, the reactant molecules break apart and the same atoms rearrange into products.");
+  main.append(builderTabs("blocks"));
+  const p = el("div");
+  picker(main, q => { if (route === "blocks") lab(p, q); });
+  main.append(p);
+};
+function lab(host, q) {
+  const co = Array(q.eq.all.length).fill(0); let solved = false;
+  host.innerHTML = `<p class="big">${eqHTML(q)}</p><div class="molview" id="zones"></div><div id="tally"></div><div class="feedback" id="lf" aria-live="polite"></div><div class="actions" id="la"></div>`;
+  const change = (i, d) => { co[i] = Math.max(0, Math.min(12, co[i] + d)); beep("tap"); draw(); };
+  function draw() {
+    const z = $("#zones", host); z.innerHTML = "";
+    [["reactant","Reactants",0,q.eq.nl],["product","Products",q.eq.nl,q.eq.all.length]].forEach(([cls, title, a, b]) => {
+      const side = el("div", "side " + cls, `<h4>${title}</h4>`);
+      for (let i = a; i < b; i++) {
+        const f = q.eq.all[i], box = el("div", "zone"); box.dataset.z = i;
+        const src = btn(molSVG(f, 11) + `<span>＋ ${fmt(f)}</span>`, () => { if (!src.dragged) change(i, 1); src.dragged = false; }, "traymol");
+        src.onpointerdown = e => {
+          const sx = e.clientX, sy = e.clientY; let g;
+          const mv = ev => { if (!g && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) { g = el("div", "ghost", molSVG(f, 11)); document.body.append(g); src.dragged = true; } if (g) { g.style.left = ev.clientX + "px"; g.style.top = ev.clientY + "px"; } };
+          const up = ev => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); if (!g) return; g.remove(); const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".zone"); if (t && +t.dataset.z === i) change(i, 1); };
+          addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+        };
+        const held = el("div", "mols");
+        for (let k = 0; k < co[i]; k++) { const m = btn(molSVG(f, 10), () => change(i, -1), "molbtn"); m.setAttribute("aria-label", "Remove one " + f); held.append(m); }
+        box.append(el("small", "", `${co[i]} × ${fmt(f)}`), held, src);
+        side.append(box);
+      }
+      z.append(side);
+    });
+    const res = Chem.check(q.eq, co.map(x => x));
+    const full = co.every(x => x > 0);
+    $("#tally", host).innerHTML = `<table class="score"><thead><tr><th>Element</th><th>Reactant atoms</th><th>Product atoms</th></tr></thead><tbody>${res.rows.map(r => `<tr class="${r.ok && full ? "ok" : "no"}"><td>${atomDot(r.el)}${nameOf(r.el)}</td><td>${r.l}</td><td>${r.r}</td></tr>`).join("")}</tbody></table>`;
+  }
+  $("#la", host).append(btn("✔ Check arrangement", () => {
+    const res = Chem.check(q.eq, co), f = $("#lf", host);
+    if (!co.every(x => x > 0)) { f.className = "feedback bad"; f.innerHTML = "Every substance in the equation needs at least one molecule or formula unit."; return; }
+    record(q, res.correct, { mode: "blocks", res });
+    if (res.correct) { f.className = "feedback good"; f.innerHTML = `<b>Balanced!</b> ${eqHTML(q, co)}<br>The reactant molecules break apart and the <u>same atoms</u> regroup into the products. Atoms are conserved, molecules are not: ${co.slice(0, q.eq.nl).reduce((a, b) => a + b)} unit(s) became ${co.slice(q.eq.nl).reduce((a, b) => a + b)}.`; beep("ok"); burst(); if (!solved) { solved = true; reward(q); } }
+    else { f.className = "feedback bad"; f.innerHTML = whyWrong(q, co, res); beep("bad"); S.streak = 0; save(); refreshHUD(); }
+  }, "primary"), btn("↺ Reset", () => { co.fill(0); $("#lf", host).innerHTML = ""; draw(); }));
+  draw();
+}
+
+/* ---- racing ---- */
+SCREENS.race = (main, id) => {
+  if (id == null || !unlocked(id)) {
+    main.innerHTML = head("🏎️ Racing Challenges", "Each level is a racing circuit with two missions. Balance 6 equations to reach the finish. A clean run (no mistakes, no hints, no solutions) earns gold. Mistakes never move you backwards.") + `<div class="grid" id="g"></div>`;
+    missionCards($("#g")); return;
+  }
+  const m = MISSIONS[id], qs = shuffle(m.pool()).slice(0, 6).sort((a, b) => BANK.indexOf(a) - BANK.indexOf(b));
+  let n = 0, mistakes = 0, helped = false, secs = 0;
+  main.innerHTML = head(`🏁 ${m.name}`, "Place coefficients and press Check answer. Every solved equation drives your racer forward. You may retry as often as you need.") + `<div class="track card l${m.level}"><div class="road"><div class="car" id="car">${carSVG()}</div><span class="flag">🏁</span></div><p id="lap" aria-live="polite"></p></div><div id="p"></div><div class="actions" id="nx"></div>`;
+  const lap = () => { $("#car").style.left = `calc(${n / 6} * (100% - 130px))`; $("#lap").textContent = `Checkpoint ${n} of 6 · ${mistakes} slip(s)`; };
+  function next() {
+    $("#nx").innerHTML = "";
+    makePlayer($("#p"), qs[n], { mode: "race", onWrong: () => { mistakes++; lap(); }, onDone: r => {
+      if (r.hints || r.revealed) helped = true;
+      secs += r.time; n++; lap();
+      $("#nx").append(btn(n < 6 ? "Next equation →" : "Cross the finish line 🏁", () => n < 6 ? next() : finish(), "primary huge"));
+    } });
+    lap();
+  }
+  function finish() {
+    const st = S.missions[id] || {}, gold = !mistakes && !helped, first = !st.done, t = Math.round(secs);
+    S.missions[id] = { done: true, gold: st.gold || gold, best: st.best ? Math.min(st.best, t) : t };
+    if (first) { S.car = id + 1; S.suit = id + 1; addXP(200, "mission complete"); }
+    if (gold) award("gold");
+    if (doneCount() === 6) award("champion");
+    save(); beep("win"); burst(innerWidth / 2, 200, 60);
+    $("#p").innerHTML = `<div class="card victory">${carSVG(first ? id + 1 : S.car, 220)}<h2>${doneCount() === 6 ? "🏆 Chemistry Champion!" : gold ? "🥇 Gold medal run!" : "Race complete!"}</h2><p>Time on equations: ${t}s · Personal best: ${S.missions[id].best}s · Slips: ${mistakes}</p>${first ? `<p>Unlocked: <b>${m.lab}</b>, <b>${m.kit}</b>, the <b>${CARS[id + 1][0]}</b> racer and a new suit.</p>` : ""}</div>`;
+    $("#nx").innerHTML = "";
+    if (id < 5) $("#nx").append(btn("Next mission →", () => go("race", id + 1), "primary"));
+    $("#nx").append(btn("All missions", () => go("race")), btn("Race again", () => go("race", id)));
+  }
+  next();
+};
+
+/* ---- boss ---- */
+SCREENS.boss = main => {
+  main.innerHTML = head("👾 Boss Battle: The Chemistry Master", "10 equations, getting harder. 45 s for beginner, 75 s for intermediate, 120 s for advanced. No hints on your first attempt. Each correct answer damages the boss; 7 or more wins. Faster answers score more.") + `<div id="arena"></div>`;
+  const A = $("#arena");
+  const boss = `<svg width="120" height="120" viewBox="0 0 100 100" aria-label="The Chemistry Master"><path d="M50 4 L88 26 L88 70 L50 96 L12 70 L12 26Z" fill="#1e1b4b" stroke="#a855f7" stroke-width="3"/><path d="M24 40 L44 46 L26 52Z M76 40 L56 46 L74 52Z" fill="#22d3ee"/><path d="M32 70 L40 64 L50 72 L60 64 L68 70" stroke="#f472b6" stroke-width="4" fill="none"/><circle cx="50" cy="24" r="6" fill="#facc15"/></svg>`;
+  const lastLost = () => S.bests.bossLost;
+  function intro() {
+    A.innerHTML = `<div class="card victory">${boss}<h2>"Think you can conserve every atom?"</h2><p>Best score: ${S.bests.boss || "none yet"}</p><div class="actions" id="b"></div></div>`;
+    $("#b").append(btn("⚔️ Challenge the Master", () => fight(false), "primary huge"));
+    if (lastLost()) $("#b").append(btn("Retry with hints", () => fight(true)));
+  }
+  function fight(withHints) {
+    const take = (l, n) => shuffle(BANK.filter(q => q.level === l)).slice(0, n);
+    const qs = [...take(1, 3), ...take(2, 4), ...take(3, 3)];
+    let i = 0, right = 0, score = 0, timer; const log = [];
+    A.innerHTML = `<div class="card bosshud">${boss}<div class="bars"><label>Boss health</label><div class="bar boss"><i id="hp" style="width:100%"></i></div><label>Your progress</label><div class="bar"><i id="pg" style="width:0"></i></div><p id="bi"></p></div><div class="clock" id="clock"></div></div><div id="p"></div><div class="actions" id="nx"></div>`;
+    cleanup.push(() => clearInterval(timer));
+    function ask() {
+      const q = qs[i], limit = [0,45,75,120][q.level]; let left = limit;
+      $("#nx").innerHTML = ""; $("#bi").textContent = `Question ${i + 1} of 10 · Score ${score}`; $("#clock").textContent = left;
+      const pl = makePlayer($("#p"), q, { mode: "boss", single: true, live: false, hints: withHints, onDone: r => {
+        clearInterval(timer);
+        const pts = r.ok && !r.revealed ? (withHints ? 100 : 100 + Math.round(100 * left / limit)) : 0;
+        if (r.ok && !r.revealed) right++;
+        score += pts; log.push({ q, ok: r.ok && !r.revealed, t: Math.round(r.time) }); i++;
+        $("#hp").style.width = Math.max(0, 100 - right * 100 / 7) + "%"; $("#pg").style.width = i * 10 + "%"; $("#bi").textContent = `${r.ok ? "Direct hit! +" + pts : "The Master blocks you."} · Score ${score}`;
+        if (r.ok) $(".bosshud svg").classList.add("hit"); setTimeout(() => $(".bosshud svg")?.classList.remove("hit"), 600);
+        $("#nx").append(btn(i < 10 ? "Next question →" : "Final report →", () => i < 10 ? ask() : end(), "primary"));
+        checkpointIfDue();
+      } });
+      clearInterval(timer);
+      timer = setInterval(() => { if (isPaused()) return; left--; $("#clock").textContent = left; $("#clock").classList.toggle("low", left <= 10); if (left <= 0) { clearInterval(timer); pl.check(true); } }, 1000);
+    }
+    function end() {
+      const win = right >= 7; S.bests.bossLost = !win;
+      if (!withHints) S.bests.boss = Math.max(S.bests.boss || 0, score);
+      if (win) { award("boss"); addXP(300, "boss defeated"); beep("win"); burst(innerWidth / 2, 200, 80); }
+      save();
+      A.innerHTML = `<div class="card victory">${win ? carSVG(S.car, 200) : boss}<h2>${win ? "🎉 VICTORY! The Chemistry Master is defeated." : "The Master wins this round. You learned from every move."}</h2><p><b>${right}/10</b> correct · Score <b>${score}</b>${withHints ? " (practice run with hints)" : ""}</p></div><div class="card"><h3>Performance report</h3><table class="score"><thead><tr><th>#</th><th>Correct equation</th><th>Result</th><th>Time</th></tr></thead><tbody>${log.map((l, k) => `<tr class="${l.ok ? "ok" : "no"}"><td>${k + 1}</td><td>${eqHTML(l.q, l.q.coeffs)}</td><td>${l.ok ? "✔" : "✖"}</td><td>${l.t}s</td></tr>`).join("")}</tbody></table></div><div class="actions" id="b"></div>`;
+      $("#b").append(btn("Battle again", () => fight(false), "primary"), btn("Retry with hints", () => fight(true)));
+    }
+    ask();
+  }
+  intro();
+};
+
+/* ===== QUIZZES, EXAM, ANALYTICS, REFERENCE, APP SHELL ===== */
+/* ---- quiz generator: ten formats, answers computed by the engine ---- */
+const bal = q => eqHTML(q, q.coeffs);
+function tweak(q, avoid) {
+  for (let t = 0; t < 200; t++) { const c = [...q.coeffs], i = Math.random() * c.length | 0; c[i] = Math.max(1, c[i] + pick([-2,-1,1,2])); if (!Chem.check(q.eq, c).balanced && !avoid.has(c.join())) { avoid.add(c.join()); return { c, i }; } }
+  return null;
+}
+const mc = (type, text, correct, wrong, explain) => ({ type, text, correct, options: shuffle([correct, ...shuffle([...new Set(wrong)].filter(w => w !== correct)).slice(0, 3)]), explain });
+function atomQ(type, onlyEl) {
+  const cands = BANK.flatMap(q => q.eq.all.map((f, i) => ({ q, f, i }))).filter(x => Chem.parse(x.f)[onlyEl]);
+  const { f } = pick(cands), k = 2 + (Math.random() * 3 | 0), sub = Chem.parse(f)[onlyEl], n = k * sub;
+  return mc(type, `How many ${nameOf(onlyEl).toLowerCase()} atoms are in <b>${k}${fmt(f)}</b>?`, String(n), [String(sub), String(k), String(n + 1), String(k + sub), String(n * 2), String(n + 2)], `${k} (coefficient) × ${sub} (${onlyEl} atoms in one ${fmt(f)}) = ${n}.`);
+}
+const QUIZ = [
+  () => atomQ("Count oxygen", "O"),
+  () => { const q = pick(BANK.filter(q => q.eq.all.length >= 3)), c = [...q.coeffs]; let i, v; do { i = Math.random() * c.length | 0; v = Math.max(1, q.coeffs[i] + pick([-1,1,2])); } while (v === q.coeffs[i]); c[i] = v;
+    return mc("Find the incorrect coefficient", `Exactly one coefficient is wrong. In front of which formula?<br>${eqHTML(q, c)}`, fmt(q.eq.all[i]), q.eq.all.filter((f, k) => k !== i).map(fmt), `The correct equation is ${bal(q)}.`); },
+  () => { const q = pick(BANK.filter(q => q.eq.left.length === 2)); return mc("Identify the reactant", `Which of these is a reactant?<br>${bal(q)}`, fmt(pick(q.eq.left)), q.eq.right.concat(["He"]).map(fmt), "Reactants are written to the left of the arrow."); },
+  () => { const q = pick(BANK); return mc("Identify the product", `Which of these is a product?<br>${bal(q)}`, fmt(pick(q.eq.right)), q.eq.left.concat(["He","Ne"]).map(fmt), "Products are written to the right of the arrow."); },
+  () => { const q = pick(BANK.filter(q => q.coeffs.some(c => c > 1))), seen = new Set(), w = [0,1,2].map(() => tweak(q, seen)).filter(Boolean); return mc("Which is balanced?", "Which equation is balanced?", bal(q), w.map(x => eqHTML(q, x.c)), "Only this one has equal atoms of every element on both sides."); },
+  () => { const c = pick(COMPOUNDS); return mc("Chemical formula", `What is the formula of <b>${c[0]}</b>?`, fmt(c[1]), c.slice(2).map(fmt), `${c[0]} is ${fmt(c[1])}.`); },
+  () => mc("True or false", pick(["We may change subscripts to balance an equation.","To balance H₂ + O₂ → H₂O we can simply write H₂O₂ as the product."]), "False", ["True"], "Changing a subscript changes the substance itself. Only coefficients may change."),
+  () => atomQ("Total hydrogen", "H"),
+  () => mc("The law", "Which law is the reason we balance chemical equations?", "Law of conservation of mass", ["Boyle's law","Charles' law","Law of constant proportions"], "Matter is neither created nor destroyed in a chemical reaction."),
+  () => { const q = pick(BANK.filter(q => q.coeffs.some(c => c > 1))), seen = new Set(), w = [0,1].map(() => tweak(q, seen)).filter(Boolean).map(x => eqHTML(q, x.c)); w.push(eqHTML(q, q.coeffs.map(c => c * 2))); return mc("Select the correct balanced equation", "Choose the correctly balanced equation (smallest whole numbers).", bal(q), w, "All elements must balance AND the coefficients must be in their lowest ratio."); }
+];
+let quizDeck = [];
+const nextQuiz = () => { if (!quizDeck.length) quizDeck = shuffle(QUIZ.map((_, i) => i)); return QUIZ[quizDeck.pop()](); };
+
+/* 3 questions with countdown, shown inside host. Used by checkpoints and Quiz Arena */
+function runQuiz(host, onEnd, title) {
+  let i = 0, right = 0, timer;
+  const stop = () => clearInterval(timer);
+  function ask() {
+    const x = nextQuiz(), total = S.qsecs; let left = total, done = false;
+    host.innerHTML = `<p class="eyebrow">${title} · ${i + 1} of 3 · ${x.type}</p><div class="ring" style="--p:100"><b>${left}</b></div><p class="qtext">${fmtText(x.text)}</p><div class="options"></div><div class="feedback" aria-live="polite"></div>`;
+    const answer = (choice, b) => {
+      if (done) return; done = true; stop();
+      const ok = choice === x.correct; S.quiz.total++; if (ok) { right++; S.quiz.correct++; addXP(30, "quiz bonus"); }
+      $$(".options button", host).forEach(o => { o.disabled = true; if (o.dataset.c === "1") o.classList.add("right"); });
+      if (b && !ok) b.classList.add("wrong");
+      beep(ok ? "ok" : "bad"); save();
+      const f = $(".feedback", host); f.className = "feedback " + (ok ? "good" : "bad");
+      f.innerHTML = `<b>${ok ? "Correct!" : choice == null ? "Time's up." : "Not quite."}</b> ${fmtText(x.explain)}`;
+      const n = btn(i < 2 ? "Next →" : "Finish", () => { i++; if (i < 3) ask(); else { S.quiz.done++; if (right === 3) award("quiz"); save(); onEnd(right); } }, "primary"); f.append(el("br"), n); n.focus();
+    };
+    x.options.forEach(o => { const b = btn(o, () => answer(o, b), "opt"); b.dataset.c = o === x.correct ? "1" : ""; $(".options", host).append(b); });
+    timer = setInterval(() => { if (manualPause || document.hidden) return; left--; const r = $(".ring", host); if (!r) return stop(); r.style.setProperty("--p", 100 * left / total); $("b", r).textContent = left; if (left <= 5 && left > 0) beep("tick"); if (left <= 0) answer(null); }, 1000);
+  }
+  ask();
+  return stop;
+}
+SCREENS.quiz = main => {
+  main.innerHTML = head("⚡ Quick Quiz Arena", "Three fast questions with a countdown. Ten different question types rotate. The same style of quiz also appears as an attention checkpoint while you play.") + `<div class="card quiz" id="q"></div>`;
+  const q = $("#q");
+  const intro = msg => { q.innerHTML = `<p>${msg}</p><p class="muted">Quizzes completed: ${S.quiz.done} · Accuracy: ${pct(S.quiz.total ? Math.round(100 * S.quiz.correct / S.quiz.total) : null)}</p>`; q.append(btn("Start quiz", () => cleanup.push(runQuiz(q, r => intro(`You scored ${r}/3.`), "Quiz Arena")), "primary huge")); };
+  intro("Ready for a quick round?");
+};
+
+/* ---- pause, idle and checkpoint timing (active play time only) ---- */
+let manualPause = false, checkpointOpen = false, lastInput = Date.now(), pauseStart = 0;
+const isPaused = () => manualPause || checkpointOpen || document.hidden || !$("#settings").hidden;
+["pointerdown","keydown","input","pointermove","wheel","touchstart"].forEach(t => addEventListener(t, () => lastInput = Date.now(), { passive: true }));
+function tick() {
+  if (isPaused() || !GAMEPLAY.includes(route) || Date.now() - lastInput > 45000) return;
+  S.activeSec++;
+  if (S.activeSec % 5 === 0) save();
+  /* boss questions and exams are never interrupted mid-answer */
+  if (route === "exam" && examRunning) return;
+  if (route === "boss" && currentPlayer && !currentPlayer.done) return;
+  checkpointIfDue();
+}
+function checkpointIfDue() {
+  if (checkpointOpen || S.activeSec < S.interval * 60) return;
+  checkpointOpen = true; S.activeSec = 0; save(); pauseStart = Date.now();
+  const back = document.activeElement, m = $("#modal"); m.hidden = false; $("#app").inert = true;
+  m.innerHTML = `<div class="card quiz" role="dialog" aria-modal="true" aria-label="Attention checkpoint"></div>`;
+  runQuiz(m.firstChild, r => {
+    m.firstChild.innerHTML = `<h2>Pit stop complete: ${r}/3</h2><p>Your mission is exactly where you left it.</p>`;
+    const b = btn("Resume mission ▶", () => { m.hidden = true; $("#app").inert = false; checkpointOpen = false; currentPlayer?.addPause(Date.now() - pauseStart); lastInput = Date.now(); back?.focus(); }, "primary huge");
+    m.firstChild.append(b); b.focus();
+  }, "🛑 Pit-stop checkpoint");
+}
+function setPause(on) {
+  if (checkpointOpen) return;
+  manualPause = on; const m = $("#pause"); m.hidden = !on; $("#app").inert = on; document.body.classList.toggle("paused", on);
+  if (on) { pauseStart = Date.now(); $("#resume").focus(); } else currentPlayer?.addPause(Date.now() - pauseStart);
+}
+
+/* ---- exam ---- */
+let examRunning = false;
+function examItem(type, q) {
+  const list = a => a.map(fmt).join(", ");
+  const model = `${bal(q)}<br><small>${q.atoms.map(r => `${r.el}: ${Chem.check(q.eq, q.coeffs).rows.find(x => x.el === r.el).l}`).join(", ")} on each side. ${fmtText(q.tip)}</small>`;
+  const nums = (co, blanks) => `<span class="chem">${q.eq.all.map((f, i) => `${i === q.eq.nl ? " → " : i ? " + " : ""}${blanks.includes(i) ? `<input class="coin" type="number" min="1" max="20" inputmode="numeric" data-i="${i}" aria-label="Coefficient of ${f}">` : co[i] > 1 ? `<b class="co">${co[i]}</b>` : ""}${fmt(f)}`).join("")}</span>`;
+  const radio = (opts, name) => shuffle(opts).map(o => `<label class="radio"><input type="radio" name="${name}" value="${o[0]}"> <span>${o[1]}</span></label>`).join("");
+  const vals = box => $$(".coin", box).map(x => [+x.dataset.i, Number(x.value)]);
+  const show = box => $$(".coin", box).map(x => x.value || "_").join(", ");
+  if (type === "balance") return { q, type: "Balance the equation", marks: 2, model, prompt: () => `Balance (write 1 where needed):<br>${nums(q.coeffs, q.eq.all.map((_, i) => i))}`, grade: b => { const c = vals(b).map(v => v[1]), r = Chem.check(q.eq, c); return { ok: r.correct, given: show(b), why: r.correct ? "" : c.every(x => Number.isInteger(x) && x > 0) ? whyWrong(q, c, r) : "Every blank needs a positive whole number.", res: r }; } };
+  if (type === "missing") { const big = q.coeffs.map((c, i) => [c, i]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]); return { q, type: "Missing coefficients", marks: 1, model, prompt: () => `Fill in the missing coefficients:<br>${nums(q.coeffs, big)}`, grade: b => { const c = [...q.coeffs]; vals(b).forEach(([i, v]) => c[i] = v); const r = Chem.check(q.eq, c); return { ok: r.correct, given: show(b), why: r.correct ? "" : "These values do not give equal atoms in the lowest ratio." }; } }; }
+  if (type === "count") { const k = q.eq.all.map((f, i) => i).sort((a, b) => Object.keys(Chem.parse(q.eq.all[b])).length - Object.keys(Chem.parse(q.eq.all[a])).length)[0], f = q.eq.all[k], e = pick(Object.keys(Chem.parse(f))), c = q.coeffs[k] > 1 ? q.coeffs[k] : 3, n = c * Chem.parse(f)[e];
+    return { q, type: "Count atoms", marks: 1, model: `${c} × ${Chem.parse(f)[e]} = <b>${n}</b> ${e} atoms.`, prompt: () => `How many ${nameOf(e).toLowerCase()} atoms are there in <b>${c}${fmt(f)}</b>? <input class="coin" type="number" min="0" aria-label="Number of atoms">`, grade: b => ({ ok: Number($(".coin", b).value) === n, given: show(b), why: "Multiply the coefficient by the number of atoms in one formula." }) }; }
+  if (type === "identify") return { q, type: "Reactants and products", marks: 1, model: `Reactants: ${list(q.eq.left)}. Products: ${list(q.eq.right)}.`, prompt: n => `${bal(q)}<br>Tick <b>only the reactants</b>:<br>${shuffle(q.eq.all).map(f => `<label class="radio"><input type="checkbox" value="${esc(f)}"> <span>${fmt(f)}</span></label>`).join("")}`, grade: b => { const got = $$("input:checked", b).map(x => x.value); return { ok: got.sort().join() === [...q.eq.left].sort().join(), given: got.length ? list(got) : "nothing", why: "Reactants are left of the arrow; products are right of it." }; } };
+  const choose = (title, ask, opts, answer, why) => ({ q, type: title, marks: 1, model, prompt: n => `${ask}<br>${radio(opts, "x" + n)}`, grade: b => { const v = $("input:checked", b)?.value; return { ok: v === answer, given: v ? opts.find(o => o[0] === v)[1] : "nothing", why }; } });
+  if (type === "choose") { const seen = new Set(), w = [0,1,2].map(() => tweak(q, seen)).filter(Boolean); return choose("Choose the balanced equation", "Choose the correct balanced equation:", [["y", bal(q)], ...w.map((x, i) => ["n" + i, eqHTML(q, x.c)])], "y", "Count each element; only one option matches."); }
+  /* error identification: either a changed subscript or a wrong coefficient */
+  const diatomic = q.eq.all.findIndex(f => /^(H2|O2|Cl2|N2)$/.test(f));
+  const opts = [["sub","A formula has been written wrongly (subscript changed)"],["co","The formulae are right but the atoms are not balanced"],["ratio","Balanced, but not in the lowest whole-number ratio"],["none","There is no error"]];
+  let kind = pick(["sub","co","ratio","none"]), shown;
+  if (kind === "sub" && diatomic < 0) kind = "ratio";
+  if (kind === "sub") shown = eqHTML({ eq: { ...q.eq, left: q.eq.all.map((f, i) => i === diatomic ? f.slice(0, -1) + "3" : f).slice(0, q.eq.nl), right: q.eq.all.map((f, i) => i === diatomic ? f.slice(0, -1) + "3" : f).slice(q.eq.nl) } }, q.coeffs);
+  else shown = eqHTML(q, kind === "co" ? tweak(q, new Set()).c : kind === "ratio" ? q.coeffs.map(c => c * 2) : q.coeffs);
+  return choose("Identify the error", `What, if anything, is wrong with this equation?<br>${shown}`, opts, kind, opts.find(o => o[0] === kind)[1] + ". The correct equation is shown in the model solution.");
+}
+function buildPaper(n) {
+  const share = [Math.round(n * .3), Math.round(n * .4)]; share.push(n - share[0] - share[1]);
+  const qs = share.flatMap((k, i) => shuffle(BANK.filter(q => q.level === i + 1)).slice(0, k));
+  const types = ["balance","identify","balance","count","balance","error","balance","choose","balance","missing"];
+  return qs.map((q, i) => examItem(types[i % 10], q));
+}
+SCREENS.exam = main => {
+  examRunning = false;
+  main.innerHTML = head("📝 Exam Practice", "Classroom-style questions with no drag-and-drop, hints or live scoreboard. Type every coefficient yourself. Marks and model solutions appear only after you submit. Attention checkpoints wait until you finish.") + `<div id="x"></div>`;
+  const X = $("#x");
+  X.innerHTML = `<div class="grid">${[[10,"Practice test"],[20,"Assessment"],[30,"Mastery assessment"]].map(([n, t]) => `<div class="card"><h3>${t}</h3><p>${n} questions</p><p class="muted">Best: ${S.bests["exam" + n] != null ? S.bests["exam" + n] + "%" : "not attempted"}</p><button class="btn primary" data-n="${n}">Start</button></div>`).join("")}</div>`;
+  $$("[data-n]", X).forEach(b => b.onclick = () => start(+b.dataset.n));
+  function start(n) {
+    const paper = buildPaper(n); examRunning = true; let secs = 0;
+    X.innerHTML = `<div class="examtime card">⏱ <span id="et">0:00</span></div>${paper.map((p, i) => `<div class="card exq" data-q="${i}"><small>Question ${i + 1} · ${p.type} · ${p.marks} mark${p.marks > 1 ? "s" : ""}</small><div>${p.prompt(i)}</div></div>`).join("")}<div class="actions" id="sub"></div>`;
+    const t = setInterval(() => { if (manualPause) return; secs++; const s = $("#et"); if (s) s.textContent = `${secs / 60 | 0}:${String(secs % 60).padStart(2, "0")}`; }, 1000);
+    cleanup.push(() => { clearInterval(t); examRunning = false; });
+    $("#sub").append(btn("Submit paper", () => {
+      const blank = $$(".exq", X).filter(b => !$$("input", b).some(i => i.type === "number" ? i.value !== "" : i.checked)).length;
+      if (blank && !confirm(`${blank} question(s) are blank. Submit anyway?`)) return;
+      clearInterval(t); examRunning = false;
+      const res = paper.map((p, i) => ({ p, ...p.grade($(`[data-q="${i}"]`, X)) }));
+      const max = paper.reduce((a, p) => a + p.marks, 0), got = res.reduce((a, r) => a + (r.ok ? r.p.marks : 0), 0), score = Math.round(100 * got / max), right = res.filter(r => r.ok).length;
+      res.forEach(r => record(r.p.q, r.ok, { time: secs / n, mode: "exam", res: r.res }));
+      S.bests["exam" + n] = Math.max(S.bests["exam" + n] || 0, score); S.exams.push({ n, score, secs, ts: Date.now() }); if (S.exams.length > 30) S.exams.shift();
+      addXP(right * 20, "exam marks"); if (n >= 20 && score >= 80) award("exam"); save();
+      const rev = [...new Set(res.filter(r => !r.ok).flatMap(r => [r.p.type, ...tagsOf(r.p.q)]))];
+      X.innerHTML = `<div class="card printable"><h2>Result: ${got} / ${max} marks (${score}%)</h2><p>Student: <b>${esc(S.nick || "Student")}</b> · Questions correct: ${right}/${n} · Time taken: ${secs / 60 | 0} min ${secs % 60} s</p><p><b>Topics to revise:</b> ${rev.join(", ") || "none. Excellent work!"}</p>${res.map((r, i) => `<div class="corr ${r.ok ? "ok" : "no"}"><b>Q${i + 1}. ${r.ok ? "✔" : "✖"} ${r.p.type}</b> (${r.ok ? r.p.marks : 0}/${r.p.marks})<br>Your answer: ${r.given}${r.ok ? "" : `<br>${r.why}`}<br><i>Model solution:</i> ${r.p.model}</div>`).join("")}</div><div class="actions" id="af"></div>`;
+      $("#af").append(btn("🖨 Print / Save as PDF", () => print(), "primary"), btn("Back to tests", () => go("exam")));
+      window.scrollTo(0, 0);
+    }, "primary huge"));
+  }
+};
+
+/* ---- analytics ---- */
+SCREENS.progress = main => {
+  const H = S.history, s = stats(), lv = [1,2,3].map(l => stats(H.filter(h => h.level === l)));
+  const tags = {};
+  H.forEach(h => { const q = byId(h.q); if (q) tagsOf(q).forEach(t => { (tags[t] = tags[t] || []).push(h); }); });
+  const rated = Object.entries(tags).filter(([, a]) => a.length >= 3).map(([t, a]) => ({ t, acc: stats(a).acc, n: a.length })).sort((a, b) => b.acc - a.acc);
+  const strong = rated.filter(r => r.acc >= 75).slice(0, 4), weak = rated.filter(r => r.acc < 75).reverse().slice(0, 4);
+  const weakEl = Object.entries(S.weak).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const blocks = []; for (let i = Math.max(0, H.length % 10 === 0 ? H.length - 80 : H.length - H.length % 10 - 70); i < H.length; i += 10) blocks.push(stats(H.slice(i, i + 10)).acc);
+  let nextLv = lv.findIndex(x => x.n && x.acc < 80); if (nextLv < 0) nextLv = lv.findIndex(x => x.n < 10);
+  const rec = !s.n ? "Start with Level 1 in the Equation Builder." : nextLv < 0 ? "Sit the 30-question mastery assessment." : `Practise ${10} ${LEVELS[nextLv + 1][1].toLowerCase()}-level equations${weak[0] ? `, paying attention to ${weak[0].t.toLowerCase()}` : ""}.`;
+  main.innerHTML = head("📊 My Progress", "Your figures update after every answer and are saved in this browser. Use the print button to save the report as a PDF.") + `
+  <div class="card printable"><p class="eyebrow">CHEMISTRY LEARNING REPORT</p><h2>Student: ${esc(S.nick || "(no nickname yet)")}</h2><p>${new Date().toLocaleDateString("en-IN", { dateStyle: "long" })}</p>
+  <div class="tiles">${[["Attempted",s.n],["Correct",s.c],["Incorrect",s.w],["Accuracy",pct(s.acc)],["Avg time",s.avg + "s"],["Hints used",S.hintsUsed],["Mastered",Object.keys(S.mastered).length + "/" + BANK.length],["Best streak",S.bestStreak]].map(t => `<div class="tile"><span>${t[0]}</span><b>${t[1]}</b></div>`).join("")}</div>
+  <h3>Level-wise performance</h3>${lv.map((x, i) => `<p>${LEVELS[i + 1][1]}: <b>${pct(x.acc)}</b> <small>(${x.n} attempts)</small></p><div class="bar"><i style="width:${x.acc || 0}%"></i></div>`).join("")}
+  <h3>Areas of strength</h3><ul>${strong.map(r => `<li>${r.t}: ${r.acc}% of ${r.n}</li>`).join("") || "<li>Not enough data yet (needs 3 attempts in a topic).</li>"}</ul>
+  <h3>Areas requiring improvement</h3><ul>${weak.map(r => `<li>${r.t}: ${r.acc}% of ${r.n}</li>`).join("") || "<li>None identified yet.</li>"}${weakEl.map(([e, n]) => `<li>${nameOf(e)} atoms left unbalanced ${n} time(s)</li>`).join("")}</ul>
+  <h3>Improvement over time <small>(accuracy per 10 attempts, oldest first)</small></h3><div class="chart">${blocks.map(v => `<div><i style="height:${v}%"></i><small>${v}%</small></div>`).join("") || "<p class='muted'>No attempts yet.</p>"}</div>
+  <h3>Recommended next step</h3><p>${rec}</p><h3>Personal bests</h3><p>Boss score: ${S.bests.boss || "–"} · Exams: 10Q ${pct(S.bests.exam10)}, 20Q ${pct(S.bests.exam20)}, 30Q ${pct(S.bests.exam30)} · Missions: ${MISSIONS.filter(m => S.missions[m.i]?.best).map(m => `${m.name} ${S.missions[m.i].best}s`).join(", ") || "–"}</p></div>
+  <div class="actions" id="pa"></div>
+  <div class="card"><h3>Achievements</h3><div class="grid">${Object.entries(BADGES).map(([k, b]) => `<div class="badge ${S.badges[k] ? "got" : ""}"><span>${b[0]}</span><b>${b[1]}</b><small>${b[2]}</small></div>`).join("")}</div></div>
+  <div class="card"><h3>Garage and wardrobe</h3><div class="actions" id="gar"></div><div class="actions" id="war"></div><h3>Laboratories and equipment</h3><ul>${MISSIONS.map(m => `<li>${S.missions[m.i]?.done ? "🔓" : "🔒"} ${m.lab} · ${m.kit}</li>`).join("")}</ul></div>`;
+  $("#pa").append(btn("🖨 Print / Save report as PDF", () => print(), "primary"), btn("Erase all progress", () => { if (confirm("Erase all XP, progress and reports on this computer?")) { S = fresh(); save(); go("home"); } }, "ghostbtn"));
+  CARS.forEach((c, i) => { const open = i === 0 || S.missions[i - 1]?.done; const b = btn(open ? carSVG(i, 70) + c[0] : "🔒 " + c[0], () => { S.car = i; save(); go("progress"); }, "pick " + (S.car === i ? "on" : "")); b.disabled = !open; $("#gar").append(b); const h = btn(open ? heroSVG(i, 36) : "🔒", () => { S.suit = i; save(); go("progress"); }, "pick " + (S.suit === i ? "on" : "")); h.disabled = !open; h.setAttribute("aria-label", "Suit " + (i + 1)); $("#war").append(h); });
+};
+
+/* ---- reference ---- */
+SCREENS.reference = main => {
+  const table = (h, rows) => `<table class="score"><thead><tr>${h.map(x => `<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const symbols = "H Hydrogen,He Helium,Li Lithium,Be Beryllium,B Boron,C Carbon,N Nitrogen,O Oxygen,F Fluorine,Ne Neon,Na Sodium (Natrium),Mg Magnesium,Al Aluminium,Si Silicon,P Phosphorus,S Sulphur,Cl Chlorine,Ar Argon,K Potassium (Kalium),Ca Calcium,Mn Manganese,Fe Iron (Ferrum),Cu Copper (Cuprum),Zn Zinc,Br Bromine,Ag Silver (Argentum),Sn Tin (Stannum),I Iodine,Ba Barium,Au Gold (Aurum),Hg Mercury (Hydrargyrum),Pb Lead (Plumbum)".split(",").map(x => { const i = x.indexOf(" "); return [x.slice(0, i), x.slice(i + 1)]; });
+  const panels = {
+    "Element symbols": table(["Symbol","Element"], symbols),
+    "Common valencies": table(["Valency","Metals / positive","Non-metals / negative"], [["1","Na, K, Ag, H, Cu(I)","Cl, Br, I, F, H"],["2","Mg, Ca, Ba, Zn, Cu(II), Fe(II), Pb(II), Hg(II)","O, S"],["3","Al, Fe(III)","N, P"],["4","Pb(IV), Sn(IV)","C, Si"]]),
+    "Common radicals": table(["Radical","Formula","Charge"], [["Ammonium","NH₄","1+"],["Hydroxide","OH","1−"],["Nitrate","NO₃","1−"],["Nitrite","NO₂","1−"],["Bicarbonate","HCO₃","1−"],["Chlorate","ClO₃","1−"],["Carbonate","CO₃","2−"],["Sulphate","SO₄","2−"],["Sulphite","SO₃","2−"],["Phosphate","PO₄","3−"]].map(r => [r[0], fmtText(r[1]), r[2]])),
+    "Common compounds": table(["Compound","Formula"], COMPOUNDS.map(c => [c[0], fmt(c[1])])),
+    "Reactants vs products": "<p><b>Reactants</b> are the substances that take part, written left of the arrow. <b>Products</b> are the new substances formed, written right of the arrow.</p>",
+    "Coefficients vs subscripts": "<p>In <b class='co'>3</b>H<sub>2</sub>O the coefficient 3 means three molecules. The subscript 2 means two H atoms in each. Total: 6 H, 3 O. Change coefficients only.</p><p>Brackets: in Ca(OH)<sub>2</sub> the 2 multiplies everything inside: 1 Ca, 2 O, 2 H.</p>",
+    "Conservation of mass": "<p>Matter is neither created nor destroyed in a chemical reaction. The total mass of the products equals the total mass of the reactants, because the same atoms are only rearranged.</p>",
+    "Hit-and-trial steps": "<ol><li>Write the correct formulae of all reactants and products.</li><li>Count the atoms of every element on both sides.</li><li>Start with the biggest formula, or an element appearing in only one substance on each side.</li><li>Treat a radical that stays unchanged (such as SO<sub>4</sub>) as one unit.</li><li>Leave lone elements (O<sub>2</sub>, H<sub>2</sub>, Fe) until last.</li><li>If you need half a molecule, double every coefficient.</li><li>Re-count, and reduce to the smallest whole numbers.</li></ol>"
+  };
+  main.innerHTML = head("🔬 Chemistry Reference Toolkit", "Open a topic for a quick reminder. In the calculator, type a formula with normal digits (Al2(SO4)3). It counts atoms; it does not balance equations.") + `<div class="card"><h3>Atom-counting calculator</h3><input id="fx" value="Al2(SO4)3" aria-label="Chemical formula" autocomplete="off" spellcheck="false"> <span class="muted">Try: H2O, CO2, Ca(OH)2</span><div id="out" aria-live="polite"></div></div>${Object.entries(panels).map(([k, v]) => `<details class="card"><summary>${k}</summary>${v}</details>`).join("")}<details class="card" id="diag"><summary>Chemistry engine self-test</summary><div id="st"></div></details>`;
+  const calc = () => { try { const c = Chem.parse($("#fx").value), tot = Object.values(c).reduce((a, b) => a + b); $("#out").innerHTML = `<p class="big">${fmt($("#fx").value.trim())}</p>${table(["Element","Atoms"], Object.entries(c).map(([e, n]) => [atomDot(e) + nameOf(e) + " (" + e + ")", n]))}<p>Total atoms: <b>${tot}</b></p>`; } catch (e) { $("#out").innerHTML = `<p class="feedback bad">${esc(e.message)}</p>`; } };
+  $("#fx").oninput = calc; calc();
+  const t = selfTest();
+  $("#st").innerHTML = `<p><b>${t.filter(x => x[1]).length} of ${t.length} checks passed.</b></p><ul>${t.map(x => `<li>${x[1] ? "✔" : "✖"} ${x[0]}</li>`).join("")}</ul>`;
+};
+function selfTest() {
+  const out = [], test = (name, fn) => { let ok = false; try { ok = !!fn(); } catch (e) { /* fail */ } out.push([name, ok]); };
+  const eq = Chem.equation, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  [["H2 + O2 > H2O",[2,1,2]],["Al + O2 > Al2O3",[4,3,2]],["Ca(OH)2 + HCl > CaCl2 + H2O",[1,2,1,2]],["Al2(SO4)3 + Ca(OH)2 > Al(OH)3 + CaSO4",[1,3,2,3]]].forEach(([t, k]) => {
+    test(`Solves ${t.replace(">", "→")} as ${k.join(", ")}`, () => same(Chem.solve(eq(t)), k) && Chem.check(eq(t), k).correct);
+    test(`Rejects all-ones and doubled answers for ${t.replace(">", "→")}`, () => !Chem.check(eq(t), k.map(() => 1)).correct && !Chem.check(eq(t), k.map(x => x * 2)).correct);
+  });
+  test("Parses nested brackets K4(Fe(CN)6)", () => same(Chem.parse("K4(Fe(CN)6)"), { K: 4, Fe: 1, C: 6, N: 6 }));
+  test("Parses Unicode subscripts Ca(OH)₂", () => same(Chem.parse("Ca(OH)₂"), { Ca: 1, O: 2, H: 2 }));
+  test("Rejects unknown symbols, lower case and unclosed brackets", () => ["Xx2","h2o","Ca(OH2",""].every(f => { try { Chem.parse(f); return false; } catch (e) { return true; } }));
+  test("Equal total atoms is not enough (CO → N2 has 2 atoms each side)", () => !Chem.check(eq("CO > N2"), [1,1]).balanced);
+  test(`All ${BANK.length} question-bank entries match the independent solver`, () => !REJECTED.length && BANK.every(q => same(Chem.solve(q.eq), q.coeffs)));
+  return out;
+}
+
+/* ---- shell ---- */
+function init() {
+  const nav = $("#nav");
+  NAV.forEach(([r, label]) => { const b = btn(label, () => go(r)); b.dataset.r = r; nav.append(b); });
+  const applyPrefs = () => { document.body.classList.toggle("calm", !S.motion); $("#mute").textContent = S.sound ? "🔊" : "🔇"; $("#mute").setAttribute("aria-label", S.sound ? "Mute sound" : "Turn sound on"); };
+  $("#mute").onclick = () => { S.sound = !S.sound; save(); applyPrefs(); };
+  $("#pausebtn").onclick = () => setPause(true);
+  $("#resume").onclick = () => setPause(false);
+  $("#restart").onclick = () => { setPause(false); go(route, routeArg); };
+  $("#gear").onclick = () => { $("#settings").hidden = false; $("#app").inert = true; $("#iv").value = S.interval; $("#qs").value = S.qsecs; $("#mo").checked = S.motion; $("#iv").focus(); };
+  $("#closeset").onclick = () => { S.interval = +$("#iv").value; S.qsecs = +$("#qs").value; S.motion = $("#mo").checked; save(); applyPrefs(); $("#settings").hidden = true; $("#app").inert = false; $("#gear").focus(); };
+  addEventListener("keydown", e => {
+    if (e.key === "Escape") { if (!$("#settings").hidden) $("#closeset").click(); else setPause(!manualPause); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || isPaused() || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (currentPlayer && !currentPlayer.done && currentPlayer.host.isConnected && currentPlayer.key(e.key)) e.preventDefault();
+  });
+  addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+  setInterval(tick, 1000);
+  applyPrefs(); go("home");
+  if (!storageOK) toast("This browser is blocking storage, so progress will not be kept after closing.");
+}
+init();
+
+</script>
+</body>
+</html>
