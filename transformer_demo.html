@@ -58,6 +58,14 @@
   .nlayers{font-family:var(--mono);font-size:9.5px;color:var(--muted);text-align:center;border:1px dashed var(--line);
     border-radius:8px;padding:4px;margin:5px 0}
 
+  .right{min-width:0}
+  .view3d{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:18px}
+  .view3d canvas{display:block;width:100%;height:440px;background:#0a0b0f;border-radius:12px;cursor:grab;touch-action:pan-y}
+  #cap3d{font-size:16px;margin:2px 4px 12px;min-height:48px}
+  .ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .ctrls button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 16px;font-family:var(--mono);font-size:12px;cursor:pointer}
+  .ctrls button:hover{border-color:var(--accent)}
+  .ctrls span{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto}
   .detail{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 30px;min-height:440px}
   .detail .tag{display:inline-block;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
     padding:5px 11px;border-radius:20px;margin-bottom:14px}
@@ -141,7 +149,17 @@
     <div class="blk" data-c=input data-k="input"><div class="t">“What is the capital…”</div><div class="s">raw text input</div></div>
   </div>
 
-  <div class="detail" id="detail"></div>
+  <div class="right">
+    <div class="view3d">
+      <div id="cap3d" aria-live="polite"></div>
+      <canvas id="c3d" aria-label="3D animation of the current transformer step"></canvas>
+      <div class="ctrls">
+        <button id="prevBtn">◀ Previous</button><button id="playBtn">▶ Play all</button><button id="nextStepBtn">Next ▶</button>
+        <span>step <b id="stepNo">1</b> of 11 · drag to rotate · Shift + scroll to zoom</span>
+      </div>
+    </div>
+    <div class="detail" id="detail"></div>
+  </div>
 </div>
 
 <div class="legend">
@@ -153,6 +171,7 @@
 <div class="hint">Tip: use a restricted project key with a low spending limit, and never save a key inside this file.</div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" integrity="sha384-RRHfJ6w1mTlKUBMYT/hvnRiOzEB/vyRV3DrQOseb6oYfvaZSfdd0byS4bHps0k2R" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/gpt-tokenizer@2.9.0/dist/o200k_base.js" integrity="sha384-c++bciYftVqCv4OqISnwDg8w6AAp4byu4pbHKziESSt788G8QD2kccLmT+ixYwNy" crossorigin="anonymous"></script>
 <script>
 const CHAT_MODEL='gpt-6-luna', EMBED_MODEL='text-embedding-3-small';
@@ -164,7 +183,7 @@ const blks=[...document.querySelectorAll('.blk')];
 const cmap={input:'var(--input)',core:'var(--core)',norm:'var(--norm)',output:'var(--output)'};
 
 /* everything downstream is derived from this state */
-let S={}, current='input', version=0, timer;
+let S={}, current='input', version=0, timer, playing=false;
 
 function tokenizePrompt(text){
   const tk=window.GPTTokenizer_o200k_base;
@@ -172,7 +191,8 @@ function tokenizePrompt(text){
   return tk.encode(text).map(id=>({id,text:tk.decode([id])}));
 }
 function reset(){
-  version++; clearTimeout(timer);
+  version++; clearTimeout(timer); if($('playBtn')){$('playBtn').textContent='▶ Play all';}
+  playing=false;
   const text=promptEl.value;
   S={text,tokens:tokenizePrompt(text),vecs:null,out:null,step:0};
   blks.forEach(b=>b.classList.remove('done'));
@@ -192,7 +212,7 @@ const nums=(a,n)=>a.slice(0,n).map(x=>x.toFixed(3)).join(', ');
 /* toy attention: causal softmax over cosine similarity (embeddings are unit length) */
 function weights(vecs){
   return vecs.map((q,i)=>{
-    const e=vecs.slice(0,i+1).map(k=>Math.exp(dot(q,k)*8));
+    const e=vecs.slice(0,i+1).map(k=>Math.exp(dot(q,k)*3));
     const sum=e.reduce((s,x)=>s+x,0);
     return e.map(x=>x/sum);
   });
@@ -295,8 +315,254 @@ const content={
     note:'Generation is autoregressive: one token at a time.'}
 };
 
+/* ---------- 3D view ---------- */
+const V3=(()=>{
+  const cv=document.getElementById('c3d'), cap=document.getElementById('cap3d');
+  let renderer;
+  try{ renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); }
+  catch(e){ cap.textContent='3D view is not available (WebGL off, or the 3D library did not load). The step details below still work.'; cv.style.display='none'; return null; }
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,2,0.1,500);
+  scene.add(new THREE.AmbientLight(0xffffff,0.65));
+  const sun=new THREE.DirectionalLight(0xffffff,0.7); sun.position.set(6,12,10); scene.add(sun);
+
+  let group=new THREE.Group(), update=()=>{}, start=0, yaw=0, pitch=0.28, zoom=1, frame={w:16,h:8,y:2};
+  scene.add(group);
+
+  const C={input:0x5b9dff,core:0xb06cff,norm:0xffb454,out:0xff6b5b,ok:0x7df0c0,dim:0x3a3d4c};
+  const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+  const lerp=(a,b,k)=>a+(b-a)*k;
+  const add=(o,p=group)=>{p.add(o);return o;};
+  const mat=(color,opacity=1)=>new THREE.MeshLambertMaterial({color,transparent:true,opacity});
+  function box(w,h,d,color,x=0,y=0,z=0,opacity=1,parent){
+    const m=add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,opacity)),parent); m.position.set(x,y,z); return m;
+  }
+  function label(text,x,y,z,size=0.5,color='#e8e6df',parent){
+    const c=document.createElement('canvas'), g=c.getContext('2d'), font='bold 48px monospace';
+    g.font=font; c.width=Math.ceil(g.measureText(text).width)+24; c.height=68;
+    g.font=font; g.fillStyle=color; g.textBaseline='middle'; g.fillText(text,12,36);
+    const t=new THREE.CanvasTexture(c); t.minFilter=THREE.LinearFilter;
+    const s=add(new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false})),parent);
+    s.scale.set(size*c.width/c.height,size,1); s.position.set(x,y,z); return s;
+  }
+  const clip=(s,n=12)=>s.length>n?s.slice(0,n-1)+'…':s;
+  const show_=t=>clip(t.replace(/ /g,'␣').replace(/\n/g,'↵'));
+
+  /* data: real when available, otherwise clearly marked sample values */
+  function data(){
+    let toks=(S.tokens&&S.tokens.length?S.tokens:[{id:1,text:'(empty)'}]).slice(-8);
+    const off=(S.tokens?S.tokens.length:1)-toks.length;
+    const vecs=toks.map((t,i)=>{
+      if(S.vecs) return S.vecs[off+i];
+      const v=Array.from({length:32},(_,d)=>Math.sin((t.id%997+1)*(d+1)*0.37)+0.7);
+      const n=Math.sqrt(dot(v,v)); return v.map(x=>x/n);
+    });
+    const outs=S.out?S.out.logprobs.map(x=>({token:x.token,top:x.top_logprobs.slice(0,5).map(y=>({t:y.token,p:Math.min(1,Math.exp(y.logprob))}))}))
+      :[{token:'word A',top:[['word A',.6],['word B',.2],['word C',.1],['word D',.06],['word E',.04]].map(([t,p])=>({t,p}))}];
+    return {toks,vecs,outs,hidden:off,x:i=>(i-(toks.length-1)/2)*2.1,width:Math.max(10,toks.length*2.1+2)};
+  }
+  const CELLS=10;
+  const scaled=v=>{const a=v.slice(0,CELLS), m=Math.max(...a.map(Math.abs))||1; return a.map(x=>x/m);};
+  function column(values,x,z,color,parent){
+    return values.map((v,k)=>{
+      const b=box(0.8,0.34,0.8,v>=0?color:C.out,x,0.2+k*0.42,z,0.3+0.7*Math.abs(v),parent); return b;
+    });
+  }
+  const tokenLabels=(d,y=-0.7,z=0.8)=>d.toks.map((t,i)=>label(show_(t.text),d.x(i),y,z,0.48));
+
+  const SCENES={
+    input(d){
+      frame={w:14,h:7,y:1.6};
+      const slab=box(11,1.6,1,C.input,0,1.6,0,0.85);
+      label('“'+clip(S.text.trim()||'your prompt',44)+'”',0,1.6,0.8,0.75);
+      label('your ask: just characters so far',0,3.4,0,0.5,'#8a8d99');
+      return t=>{slab.scale.y=1+0.06*Math.sin(t*3);};
+    },
+    tokenize(d){
+      frame={w:d.width,h:7,y:1.4};
+      const blocks=d.toks.map((tk,i)=>{
+        const g=add(new THREE.Group());
+        box(1.8,1.2,1,C.input,0,1.4,0,0.9,g); label(show_(tk.text),0,1.4,0.7,0.5,'#05140d',g); label('#'+tk.id,0,0.3,0.7,0.45,'#5b9dff',g);
+        return g;
+      });
+      label(d.hidden?`last ${d.toks.length} tokens shown (${d.hidden} more before)`:'text is cut into tokens, each with an ID number',0,3.4,0,0.5,'#8a8d99');
+      return t=>blocks.forEach((g,i)=>{g.position.x=lerp(i-(d.toks.length-1)/2,d.x(i)*1,ease((t-0.4)/1.6))*1;});
+    },
+    embed(d){
+      frame={w:d.width,h:8,y:2};
+      const cols=d.vecs.map((v,i)=>column(scaled(v),d.x(i),0,C.input));
+      tokenLabels(d);
+      label('each ID becomes a column of numbers (first 10 shown)',0,5.2,0,0.5,'#8a8d99');
+      return t=>cols.forEach((col,i)=>col.forEach((b,k)=>{const s=ease((t-i*0.15-k*0.07)/0.5); b.scale.setScalar(Math.max(0.001,s));}));
+    },
+    layernorm(d){
+      frame={w:d.width,h:8,y:1.5};
+      const rows=d.vecs.map((v,i)=>{
+        const raw=v.slice(0,6), n=layerNorm(raw), m=Math.max(...raw.map(Math.abs))||1;
+        return raw.map((x,k)=>({b:box(0.24,1,0.6,C.norm,d.x(i)+(k-2.5)*0.28,1.5,0),a:x/m*2.6*(1+0.5*Math.sin(i*2+k)),z:n[k]*0.8}));
+      });
+      box(d.width,0.03,0.05,C.dim,0,1.5,0.4);
+      tokenLabels(d,-1.6);
+      label('uneven values are re-centred and rescaled',0,5,0,0.5,'#8a8d99');
+      return t=>{const k=ease((t-1.2)/1.5); rows.forEach(r=>r.forEach(o=>{const h=lerp(o.a,o.z,k)||0.01; o.b.scale.y=Math.abs(h); o.b.position.y=1.5+h/2; o.b.material.color.setHex(k>0.5?C.ok:C.norm);}));};
+    },
+    attn(d){
+      frame={w:d.width,h:9,y:2};
+      const W=weights(d.vecs), n=d.toks.length;
+      const balls=d.toks.map((t,i)=>{const s=add(new THREE.Mesh(new THREE.SphereGeometry(0.5,24,16),mat(C.core))); s.position.set(d.x(i),0.5,0); return s;});
+      tokenLabels(d,-0.6);
+      const title=add(new THREE.Group()); let focus=-1, arcs=[];
+      const links=add(new THREE.Group());
+      function pick(f){
+        focus=f; [links,title].forEach(clear); arcs=[];
+        W[f].forEach((w,j)=>{
+          if(j===f) return;
+          const a=new THREE.Vector3(d.x(j),0.9,0), b=new THREE.Vector3(d.x(f),0.9,0);
+          const curve=new THREE.QuadraticBezierCurve3(a,new THREE.Vector3((a.x+b.x)/2,1.5+Math.abs(b.x-a.x)*0.55,0),b);
+          add(new THREE.Mesh(new THREE.TubeGeometry(curve,32,0.025+w*0.22,8),mat(C.core,0.25+w*0.75)),links);
+          const dot_=add(new THREE.Mesh(new THREE.SphereGeometry(0.1+w*0.3,12,8),mat(C.ok)),links); arcs.push({curve,dot_});
+          label(Math.round(w*100)+'%',d.x(j),1.5,0.6,0.42,'#7df0c0',links);
+        });
+        label(`“${show_(d.toks[f].text)}” gathers context from earlier words (self ${Math.round(W[f][f]*100)}%)`,0,6,0,0.5,'#8a8d99',title);
+      }
+      return t=>{
+        const f=n>1?1+Math.floor(t/1.6)%(n-1):0; if(f!==focus) pick(f);
+        balls.forEach((s,i)=>{s.material.color.setHex(i===focus?C.ok:C.core); s.material.opacity=i>focus?0.25:1;});
+        arcs.forEach(a=>a.dot_.position.copy(a.curve.getPoint((t*0.8)%1)));
+      };
+    },
+    addnorm1(d){
+      frame={w:12,h:8,y:2};
+      const last=d.vecs[d.vecs.length-1], w=weights(d.vecs).pop();
+      const att=last.map((_,k)=>w.reduce((s,a,j)=>s+a*d.vecs[j][k],0));
+      const a=add(new THREE.Group()), b=add(new THREE.Group()), sum=add(new THREE.Group());
+      column(scaled(last),0,0,C.input,a); column(scaled(att),0,0,C.core,b); column(scaled(layerNorm(last.map((v,k)=>v+att[k]))),0,0,C.ok,sum);
+      const la=label('original',-3.5,-0.7,0.8,0.48), lb=label('attention output',3.5,-0.7,0.8,0.48), ls=label('added, then normalized',0,-0.7,0.8,0.5,'#7df0c0');
+      label('keep the original and add what attention found',0,5.2,0,0.5,'#8a8d99');
+      return t=>{const k=ease((t-1)/1.6); a.position.x=lerp(-3.5,0,k); b.position.x=lerp(3.5,0,k); const done=k>=1; a.visible=b.visible=la.visible=lb.visible=!done; sum.visible=ls.visible=done;};
+    },
+    ffn(d){
+      frame={w:14,h:9,y:2};
+      const vals=scaled(d.vecs[d.vecs.length-1]);
+      column(vals,-4.5,0,C.input); column(vals.map((v,i)=>Math.sin(v*3+i)),4.5,0,C.ok);
+      const wide=[]; for(let c=0;c<4;c++) for(let k=0;k<CELLS;k++) wide.push({b:box(0.55,0.34,0.55,C.core,(c-1.5)*0.65,0.2+k*0.42,0,0.8),p:(c*CELLS+k)});
+      label('in',-4.5,-0.7,0.8,0.48); label('expand 4× + GELU',0,-0.7,0.8,0.48); label('compress',4.5,-0.7,0.8,0.48);
+      label('each token is processed on its own',0,5.2,0,0.5,'#8a8d99');
+      const beads=Array.from({length:12},()=>add(new THREE.Mesh(new THREE.SphereGeometry(0.12,10,8),mat(C.ok))));
+      return t=>{
+        wide.forEach(o=>o.b.material.opacity=0.15+0.85*Math.max(0,Math.sin(t*3+o.p*1.7)));
+        beads.forEach((s,i)=>{const k=(t*0.35+i/12)%1; s.position.set(-4+8*k,2+Math.sin(i*5)*1.6*Math.sin(Math.PI*k),0.6);});
+      };
+    },
+    addnorm2(d){
+      frame={w:14,h:11,y:3.4};
+      const layers=Array.from({length:6},(_,i)=>{
+        const y=i*1.25; const m=box(7,0.55,2.6,C.core,0,y,0,0.3); label(i===5?'layer N':i===4?'⋮':'layer '+(i+1),4.8,y,0,0.45,'#8a8d99'); return m;
+      });
+      const pulse=box(1,0.4,1,C.ok,0,0,1.5);
+      label('attention + feed-forward repeats layer after layer',0,7.6,0,0.5,'#8a8d99');
+      return t=>{const y=(t*2.2)%7.5-0.5; pulse.position.y=y; layers.forEach((m,i)=>m.material.opacity=0.25+0.65*Math.max(0,1-Math.abs(y-i*1.25)));};
+    },
+    finalnorm(d){
+      frame={w:d.width,h:8,y:2};
+      const cols=d.vecs.map((v,i)=>column(scaled(layerNorm(v)),d.x(i),0,i===d.vecs.length-1?C.ok:C.dim));
+      tokenLabels(d);
+      const x=d.x(d.toks.length-1), arrow=add(new THREE.Mesh(new THREE.ConeGeometry(0.45,0.9,16),mat(C.ok))); arrow.rotation.x=Math.PI; arrow.position.set(x,5,0);
+      label('only the last position predicts the next token',0,6.2,0,0.5,'#8a8d99');
+      return t=>{arrow.position.y=5+0.25*Math.sin(t*4); cols.slice(0,-1).forEach(c=>c.forEach(b=>b.material.opacity=lerp(0.8,0.15,ease(t/2))));};
+    },
+    lmhead(d){ return candidates(d,false); },
+    softmax(d){ return candidates(d,true); }
+  };
+
+  function candidates(d,prob){
+    frame={w:15,h:11,y:2.6};
+    const holder=add(new THREE.Group()); let shown=-1, bars=[], flyer;
+    label(prob?'pick a token, add it to the text, run again':'the model scores possible next tokens (top 5)',0,7.4,0,0.5,'#8a8d99');
+    function build(j){
+      shown=j; clear(holder);
+      const o=d.outs[j];
+      bars=o.top.map((c,i)=>{
+        const x=(i-2)*2.4, win=c.t===o.token, score=Math.max(0.05,(Math.log(c.p+1e-9)+21)/21);
+        const h=prob?Math.max(0.06,c.p*5):score*5;
+        const m=box(1.4,1,1.4,win?C.ok:C.out,x,0,0,win?1:0.7,holder);
+        label(show_(c.t),x,-0.6,1,0.48,win?'#7df0c0':'#e8e6df',holder);
+        const v=label(prob?(c.p*100).toFixed(1)+'%':Math.log(c.p+1e-9).toFixed(1),x,h+0.45,0,0.45,'#8a8d99',holder);
+        return {m,h,x,win,v};
+      });
+      if(prob){
+        const so=d.outs.slice(0,j+1).map(x=>x.token).join('');
+        label('reply so far: '+clip(so.replace(/\n/g,' '),40),0,6.5,0,0.55,'#7df0c0',holder);
+        flyer=label(show_(o.token),0,0,1.5,0.8,'#7df0c0',holder);
+      }
+    }
+    return t=>{
+      const n=d.outs.length, j=prob?(S.step+Math.floor(t/3.2))%n:Math.min(S.step,n-1), local=prob?t%3.2:t;
+      if(j!==shown) build(j);
+      bars.forEach(b=>{const h=Math.max(0.01,b.h*ease(local/0.9)); b.m.scale.y=h; b.m.position.y=h/2;});
+      if(prob){
+        const w=bars.find(b=>b.win), k=ease((local-1.4)/1.3);
+        flyer.visible=!!w&&local>1.4;
+        if(w) flyer.position.set(lerp(w.x,0,k),lerp(w.h+1,5.8,k),1.5);
+      }
+    };
+  }
+
+  function clear(g){
+    while(g.children.length){
+      const o=g.children.pop(); clear(o); o.parent=null;
+      if(o.geometry&&!o.isSprite) o.geometry.dispose();
+      if(o.material){o.material.map&&o.material.map.dispose(); o.material.dispose();}
+    }
+  }
+  const PLAIN={
+    input:'You ask a question. The model cannot read words yet.',
+    tokenize:'The sentence is chopped into pieces, and each piece gets a number.',
+    embed:'Each number is swapped for a list of values that carries meaning.',
+    layernorm:'The values are tidied so none of them dominates.',
+    attn:'Each word looks back at earlier words to work out what matters.',
+    addnorm1:'What was found is added to what was already known.',
+    ffn:'Each word is processed further, drawing on patterns learned in training.',
+    addnorm2:'These steps repeat through many layers, refining the understanding.',
+    finalnorm:'The last position now holds what is needed to predict what comes next.',
+    lmhead:'Every possible next token gets a score.',
+    softmax:'Scores become chances. One token is chosen, then the whole journey repeats.'
+  };
+  function set(k){
+    clear(group);
+    const d=data();
+    update=SCENES[k](d); start=performance.now(); zoom=1; yaw=0;
+    const real={input:true,tokenize:!!S.tokens,embed:!!S.vecs,layernorm:!!S.vecs,lmhead:!!S.out,softmax:!!S.out}[k];
+    const how=real?'● LIVE DATA':(['embed','layernorm','lmhead','softmax'].includes(k)?'○ SAMPLE VALUES (run with a key)':'○ ILLUSTRATIVE');
+    cap.textContent=`${PLAIN[k]}  ${how}`;
+    update(0);
+  }
+
+  let drag=null;
+  cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{if(!drag)return; yaw=Math.max(-1.2,Math.min(1.2,yaw-(e.clientX-drag[0])*0.006)); pitch=Math.max(-0.1,Math.min(1.2,pitch+(e.clientY-drag[1])*0.005)); drag=[e.clientX,e.clientY];});
+  cv.addEventListener('pointerup',()=>drag=null); cv.addEventListener('pointercancel',()=>drag=null);
+  cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.shiftKey)return; e.preventDefault(); zoom=Math.max(0.5,Math.min(2,zoom*(1+Math.sign(e.deltaY||e.deltaX)*0.1)));},{passive:false});
+
+  function loop(now){
+    requestAnimationFrame(loop);
+    const w=cv.clientWidth,h=cv.clientHeight;
+    if(cv.width!==Math.floor(w*renderer.getPixelRatio())||cv.height!==Math.floor(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+    update(Math.max(0,(now-start)/1000));
+    const tan=Math.tan(cam.fov*Math.PI/360), r=Math.max(frame.h/(2*tan),frame.w/(2*tan*cam.aspect))*1.12*zoom;
+    cam.position.set(r*Math.sin(yaw)*Math.cos(pitch),frame.y+r*Math.sin(pitch),r*Math.cos(yaw)*Math.cos(pitch));
+    cam.lookAt(0,frame.y,0);
+    renderer.render(scene,cam);
+  }
+  requestAnimationFrame(loop);
+  return {set};
+})();
+
+const ORDER=['input','tokenize','embed','layernorm','attn','addnorm1','ffn','addnorm2','finalnorm','lmhead','softmax'];
 function show(k){
   current=k;
+  $('stepNo').textContent=ORDER.indexOf(k)+1;
+  V3&&V3.set(k);
   const d=content[k];
   blks.forEach(b=>b.classList.toggle('active',b.dataset.k===k));
   detail.innerHTML=`<span class="tag" style="background:${cmap[d.c]}22;color:${cmap[d.c]}">${d.tag}</span>
@@ -305,9 +571,9 @@ function show(k){
 }
 detail.addEventListener('click',e=>{
   const b=e.target.closest('[data-step]');
-  if(b){S.step=+b.dataset.step;show(current);}
+  if(b){pause();S.step=+b.dataset.step;show(current);}
 });
-blks.forEach(b=>b.addEventListener('click',()=>show(b.dataset.k)));
+blks.forEach(b=>b.addEventListener('click',()=>{pause();show(b.dataset.k);}));
 
 /* ---------- OpenAI calls ---------- */
 async function api(path,key,body){
@@ -317,18 +583,24 @@ async function api(path,key,body){
   if(!r.ok) throw new Error(`OpenAI ${r.status}: ${j.error?.message||'request failed'}`);
   return j;
 }
-function animate(){
-  const order=['input','tokenize','embed','layernorm','attn','addnorm1','ffn','addnorm2','finalnorm','lmhead','softmax'];
-  let i=0;
+const STEP_MS=6500;
+function pause(){playing=false;clearTimeout(timer);$('playBtn').textContent='▶ Play all';}
+function play(from){
+  pause(); playing=true; $('playBtn').textContent='⏸ Pause';
+  let i=from;
   const tick=()=>{
-    if(i>=order.length){runBtn.disabled=false;return;}
-    show(order[i]);
-    const b=blks.find(x=>x.dataset.k===order[i]);
-    b.scrollIntoView({block:'nearest'}); b.classList.add('done');
-    i++; timer=setTimeout(tick,820);
+    show(ORDER[i]);
+    blks.find(x=>x.dataset.k===ORDER[i]).classList.add('done');
+    if(++i<ORDER.length) timer=setTimeout(tick,STEP_MS);
+    else timer=setTimeout(pause,STEP_MS);
   };
   tick();
 }
+const move=n=>{pause();show(ORDER[(ORDER.indexOf(current)+n+ORDER.length)%ORDER.length]);};
+$('prevBtn').addEventListener('click',()=>move(-1));
+$('nextStepBtn').addEventListener('click',()=>move(1));
+$('playBtn').addEventListener('click',()=>{const i=ORDER.indexOf(current);playing?pause():play(i===ORDER.length-1?0:i);});
+const animate=()=>{runBtn.disabled=false;document.querySelector('.view3d').scrollIntoView({behavior:'smooth',block:'nearest'});play(0);};
 async function run(){
   reset();
   const mine=version, key=$('apiKey').value.trim(), text=S.text;
