@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="connect-src https://api.openai.com">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>How a Transformer Answers "What is the capital of India?"</title>
+<title>How a Transformer Answers Your Prompt</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,900&family=Space+Mono:wght@400;700&family=Spline+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -94,21 +95,25 @@
 <body>
 <div class="wrap">
 <header>
-  <h1>Inside the machine:<br>how a transformer turns <em>“capital of India?”</em> into <em>“New Delhi.”</em></h1>
-  <p>Type a prompt, hit run, then click any block on the left to see exactly what happens to your words at that stage. Built to demo the full path — text in, token out — step by step.</p>
+  <h1>Inside the machine:<br>how a transformer turns <em>your prompt</em> into <em>an answer.</em></h1>
+  <p>Type a prompt, add your OpenAI API key and press Run. Each stage updates for your sentence and is marked <b>live</b> or <b>illustrative</b>.</p>
 </header>
 
 <div class="control">
-  <label>Your prompt</label>
+  <label for="apiKey">OpenAI API key (kept in this tab only, sent only to api.openai.com)</label>
+  <div class="iorow" style="margin-bottom:16px"><input class="prompt" id="apiKey" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"></div>
+  <label for="prompt">Your prompt</label>
   <div class="iorow">
     <input class="prompt" id="prompt" value="What is the capital of India?" spellcheck="false">
     <button class="run" id="run">▶ Run the model</button>
   </div>
   <div class="answer">
     <span>Predicted output:</span>
-    <span class="tok" id="outTok">New Delhi</span>
+    <span class="tok" id="outTok"></span>
   </div>
 </div>
+
+<div id="status" role="status" style="font-family:var(--mono);font-size:12px;color:var(--norm);margin-top:8px"></div>
 
 <div class="stage">
   <div class="pipe" id="pipe">
@@ -145,156 +150,217 @@
   <span><i style="background:var(--norm)"></i>Normalization</span>
   <span><i style="background:var(--output)"></i>Output</span>
 </div>
-<div class="hint">Tip: click “▶ Run the model” to animate the path, or click any block to inspect it.</div>
+<div class="hint">Tip: use a restricted project key with a low spending limit, and never save a key inside this file.</div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/gpt-tokenizer@2.9.0/dist/o200k_base.js" integrity="sha384-c++bciYftVqCv4OqISnwDg8w6AAp4byu4pbHKziESSt788G8QD2kccLmT+ixYwNy" crossorigin="anonymous"></script>
 <script>
-const PROMPT = "What is the capital of India?";
-const TOKENS = ["What"," is"," the"," capital"," of"," India","?"];
-const IDS = [3923, 374, 279, 6864, 315, 6890, 30];
-
-const content = {
-  input:{c:'input',tag:'Step 1 · Input',title:'Raw text input',
-    lead:'You type a prompt. Neural networks only speak numbers, so this text must be converted before anything can happen. The <em>entire</em> string is fed in every step — that\'s why context windows matter.',
-    viz:`<div class="vec" style="font-size:14px">"What is the capital of India?"</div>`,
-    note:'Nothing has been computed yet. This is just the raw character string sitting at the gate.'},
-
-  tokenize:{c:'input',tag:'Step 2 · Tokenization',title:'Words → token IDs',
-    lead:'The text is chopped into <em>tokens</em> (sub-word pieces) and each is mapped to an integer ID from a fixed vocabulary (~100k entries). Notice leading spaces are part of the token.',
-    viz:()=>`<div class="toks">${TOKENS.map((t,i)=>`<span class="chip">"${t.replace(' ','␣')}"<span class="id">#${IDS[i]}</span></span>`).join('')}</div>`,
-    note:'"India" survives as one token; rarer words would split into several. The model never sees letters again — only these IDs.'},
-
-  embed:{c:'input',tag:'Step 3 · Embedding',title:'Token + Positional Embedding',
-    lead:'Each ID becomes a dense vector (e.g. 4096 numbers) capturing meaning. A <em>positional</em> signal is added so the model knows word order — "capital of India" ≠ "India of capital".',
-    viz:()=>`<div class="toks" style="flex-direction:column;align-items:flex-start;gap:6px">
-      ${TOKENS.slice(0,4).map((t)=>`<div class="vec">"${t.trim()}" → [ ${rnd(4).join(', ')} … ] <span style="color:var(--input)">+pos</span></div>`).join('')}
-      <div class="vec" style="color:var(--muted)">…4096 dimensions per token…</div></div>`,
-    note:'Similar words land near each other in this space. "India" sits close to "Delhi", "country", "nation".'},
-
-  layernorm:{c:'norm',tag:'Normalization',title:'Layer Norm',
-    lead:'Before heavy math, each vector is re-centered and scaled to a stable range. This keeps gradients sane and training stable — think of it as leveling the numbers so no dimension dominates.',
-    viz:()=>`<div class="bar"><span class="lbl">before</span><div class="track"><div class="fill" style="width:90%;background:var(--hot)"></div></div><span class="pct">σ≈4.1</span></div>
-      <div class="bar"><span class="lbl">after norm</span><div class="track"><div class="fill" style="width:40%;background:var(--accent)"></div></div><span class="pct">σ≈1.0</span></div>`,
-    note:'No information about meaning is lost — only the scale is standardized.'},
-
-  attn:{c:'core',tag:'Core compute',title:'Multi-Head Attention',
-    lead:'The star of the show. Every token looks at every other token and decides what to pay attention to. To predict the answer, the "?" token attends heavily to "capital" and "India" — gathering the context it needs.',
-    viz:()=>attnTable(),
-    note:'Each token forms a Query, compares it to every Key (Q·K), and pulls a weighted blend of Values. Multiple "heads" do this in parallel, each catching different relationships.'},
-
-  addnorm1:{c:'norm',tag:'Residual + Norm',title:'Add & Norm',
-    lead:'The attention output is <em>added back</em> to its input (a residual/skip connection), then normalized again. This lets information flow freely through deep stacks without vanishing.',
-    viz:()=>`<div class="ffn"><span class="box">attention out</span><span class="ar">+</span><span class="box">original input</span><span class="ar">→</span><span class="box" style="border-color:var(--accent)">Norm</span></div>`,
-    note:'Skip connections are why transformers can stack dozens of layers deep without collapsing.'},
-
-  ffn:{c:'core',tag:'Core compute',title:'Feed-Forward Network',
-    lead:'Each token vector passes through a small 2-layer network independently: expand → GELU activation → compress. This is where a lot of factual "knowledge" lives — patterns learned from training.',
-    viz:()=>`<div class="ffn"><span class="box">4096</span><span class="ar">→ dense →</span><span class="box" style="border-color:var(--core)">16384</span><span class="ar">→ GELU →</span><span class="box" style="border-color:var(--core)">16384</span><span class="ar">→ dense →</span><span class="box">4096</span></div>`,
-    note:'This is plausibly where the association India → capital → New Delhi is stored and activated.'},
-
-  addnorm2:{c:'norm',tag:'Residual + Norm',title:'Add & Norm',
-    lead:'Same trick again: add the FFN output back to its input and normalize. One attention + one FFN block = a single transformer layer. This whole block repeats N times (often 32–96 layers).',
-    viz:()=>`<div class="ffn"><span class="box">FFN out</span><span class="ar">+</span><span class="box">residual</span><span class="ar">→</span><span class="box" style="border-color:var(--accent)">Norm</span><span class="ar">↻ ×N</span></div>`,
-    note:'With each repeat, the representation sharpens toward a concrete answer.'},
-
-  finalnorm:{c:'norm',tag:'Normalization',title:'Final Layer Norm',
-    lead:'After the last transformer layer, one more normalization tidies up the final hidden state before it\'s turned into vocabulary scores.',
-    viz:()=>`<div class="vec">final hidden state (for "?" position) → [ ${rnd(6).join(', ')} … ]</div>`,
-    note:'Only the hidden state at the LAST position is used to predict the next token.'},
-
-  lmhead:{c:'output',tag:'Output',title:'LM Head — Unembedding',
-    lead:'The final hidden vector is multiplied against the vocabulary to produce a raw <em>logit</em> (score) for every possible next token — all ~100k of them.',
-    viz:()=>logitsBars(),
-    note:'Higher logit = the model thinks this token fits better. These are unbounded raw scores, not yet probabilities.'},
-
-  softmax:{c:'output',tag:'Output',title:'Softmax → Next Token',
-    lead:'Softmax squashes those logits into probabilities that sum to 1. The model samples (or picks the top) — here <em>"New Delhi"</em> wins decisively. That token is emitted, appended to the input, and the whole loop runs again for the next word.',
-    viz:()=>probBars(),
-    note:'Generation is autoregressive: one token at a time, feeding its own output back in. That loop is how full sentences appear.'}
-};
-
-function rnd(n){return Array.from({length:n},()=>(Math.random()*2-1).toFixed(2))}
-
-function attnTable(){
-  const labels=["What","is","the","capital","of","India","?"];
-  // attention weights FROM "?" row emphasized
-  const W=[
-    [.7,.05,.03,.05,.02,.1,.05],
-    [.1,.6,.1,.05,.05,.05,.05],
-    [.05,.1,.6,.1,.05,.05,.05],
-    [.05,.05,.05,.55,.05,.2,.05],
-    [.05,.05,.05,.1,.55,.15,.05],
-    [.05,.05,.05,.15,.05,.6,.05],
-    [.04,.03,.03,.34,.06,.42,.08]
-  ];
-  let h='<table class="attn"><tr><th></th>'+labels.map(l=>`<th>${l}</th>`).join('')+'</tr>';
-  W.forEach((row,i)=>{
-    h+=`<tr><th>${labels[i]}${i===6?' ◄':''}</th>`+row.map(v=>{
-      const a=v; const col=i===6?`rgba(125,240,192,${a})`:`rgba(176,108,255,${a})`;
-      return `<td><span class="cell" style="background:${col}">${(v*100|0)}</span></td>`}).join('')+'</tr>';
-  });
-  h+='</table>';
-  return h+'<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:12px">Row = token doing the looking. The <span style="color:var(--accent)">"?" row (◄)</span> pours its attention into <b>capital</b> (34%) and <b>India</b> (42%) — exactly the words needed to answer.</div>';
-}
-
-function logitsBars(){
-  const d=[["New Delhi",8.7,'var(--accent)'],["Delhi",6.2,'var(--core)'],["Mumbai",3.1,'var(--norm)'],["the",1.4,'var(--muted)'],["a",0.9,'var(--muted)']];
-  const max=9;
-  return d.map(([l,v,c])=>`<div class="bar"><span class="lbl">${l}</span><div class="track"><div class="fill" style="width:${v/max*100}%;background:${c}"></div></div><span class="pct">${v.toFixed(1)}</span></div>`).join('')
-    +'<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:10px">raw logits (one per vocab token — top 5 shown)</div>';
-}
-function probBars(){
-  const d=[["New Delhi",91,'var(--accent)'],["Delhi",6,'var(--core)'],["Mumbai",1.5,'var(--norm)'],["the",0.8,'var(--muted)'],["other…",0.7,'var(--muted)']];
-  return d.map(([l,v,c])=>`<div class="bar"><span class="lbl">${l}</span><div class="track"><div class="fill" style="width:${v}%;background:${c}"></div></div><span class="pct">${v}%</span></div>`).join('')
-    +'<div style="font-family:var(--mono);font-size:12px;color:var(--accent);margin-top:12px">► Emitted token: <b>"New Delhi"</b> ✓</div>';
-}
-
-const detail=document.getElementById('detail');
+const CHAT_MODEL='gpt-6-luna', EMBED_MODEL='text-embedding-3-small';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vis=t=>esc(t.replace(/ /g,'␣').replace(/\n/g,'↵'));
+const promptEl=$('prompt'), runBtn=$('run'), outTok=$('outTok'), detail=$('detail'), statusEl=$('status');
 const blks=[...document.querySelectorAll('.blk')];
 const cmap={input:'var(--input)',core:'var(--core)',norm:'var(--norm)',output:'var(--output)'};
 
-function show(k){
-  const d=content[k];
-  blks.forEach(b=>b.classList.toggle('active',b.dataset.k===k));
-  const viz=typeof d.viz==='function'?d.viz():d.viz;
-  detail.innerHTML=`<span class="tag" style="background:${cmap[d.c]}22;color:${cmap[d.c]}">${d.tag}</span>
-    <h2>${d.title}</h2><p class="lead">${d.lead}</p>
-    <div class="viz">${viz}</div><div class="note">${d.note}</div>`;
+/* everything downstream is derived from this state */
+let S={}, current='input', version=0, timer;
+
+function tokenizePrompt(text){
+  const tk=window.GPTTokenizer_o200k_base;
+  if(!tk) return null;
+  return tk.encode(text).map(id=>({id,text:tk.decode([id])}));
+}
+function reset(){
+  version++; clearTimeout(timer);
+  const text=promptEl.value;
+  S={text,tokens:tokenizePrompt(text),vecs:null,out:null,step:0};
+  blks.forEach(b=>b.classList.remove('done'));
+  runBtn.disabled=false; statusEl.textContent='';
+  outTok.textContent='run the model to see it'; outTok.classList.add('show');
+  const v=text.trim()||'your prompt';
+  blks.find(b=>b.dataset.k==='input').querySelector('.t').textContent='“'+v.slice(0,22)+(v.length>22?'…':'')+'”';
+  show(current);
 }
 
-blks.forEach(b=>b.addEventListener('click',()=>show(b.dataset.k)));
-show('input');
+/* ---------- maths on the real embedding vectors ---------- */
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const std=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))};
+const layerNorm=a=>{const m=mean(a),s=std(a)||1;return a.map(x=>(x-m)/s)};
+const nums=(a,n)=>a.slice(0,n).map(x=>x.toFixed(3)).join(', ');
+/* toy attention: causal softmax over cosine similarity (embeddings are unit length) */
+function weights(vecs){
+  return vecs.map((q,i)=>{
+    const e=vecs.slice(0,i+1).map(k=>Math.exp(dot(q,k)*8));
+    const sum=e.reduce((s,x)=>s+x,0);
+    return e.map(x=>x/sum);
+  });
+}
+function lastContext(){
+  const w=weights(S.vecs).pop(), x=S.vecs[S.vecs.length-1];
+  return x.map((v,d)=>v+w.reduce((s,a,j)=>s+a*S.vecs[j][d],0));
+}
 
-// run animation: bottom -> top
-const order=['input','tokenize','embed','layernorm','attn','addnorm1','ffn','addnorm2','finalnorm','lmhead','softmax'];
-const runBtn=document.getElementById('run');
-const outTok=document.getElementById('outTok');
-runBtn.addEventListener('click',()=>{
-  blks.forEach(b=>b.classList.remove('done'));
-  outTok.classList.remove('show');
-  runBtn.disabled=true;
-  // sync block label with current prompt's first words
+/* ---------- stage views ---------- */
+const badge=(real,text)=>`<div style="font-family:var(--mono);font-size:11px;margin-bottom:12px;color:${real?'var(--accent)':'var(--norm)'}">${real?'● LIVE':'○ ILLUSTRATIVE'} · ${text}</div>`;
+const need=what=>`<div class="vec">Add your API key and press Run to see ${what} for this prompt.</div>`;
+const noTok='<div class="vec">The tokenizer library did not load (offline or blocked).</div>';
+const flow=items=>`<div class="ffn">${items.map((x,i)=>(i%2?`<span class="ar">${x}</span>`:`<span class="box">${x}</span>`)).join('')}</div>`;
+const nTok=()=>S.tokens?S.tokens.length:0;
+
+function bar(label,width,right,color){
+  return `<div class="bar"><span class="lbl">${label}</span><div class="track"><div class="fill" style="width:${width}%;background:${color}"></div></div><span class="pct">${right}</span></div>`;
+}
+function alternatives(kind){
+  if(!S.out) return need(kind);
+  const t=S.out.logprobs[S.step];
+  const chips=`<div class="toks" style="margin-bottom:14px">${S.out.logprobs.map((x,i)=>`<button class="chip" data-step="${i}" style="color:var(--ink);cursor:pointer;${i===S.step?'border-color:var(--accent)':''}">${vis(x.token)}</button>`).join('')}</div>`;
+  const top=t.top_logprobs.slice(0,5);
+  const colors=['var(--accent)','var(--core)','var(--norm)','var(--muted)','var(--muted)'];
+  let body;
+  if(kind==='log-probabilities'){
+    const low=Math.min(...top.map(x=>x.logprob))-1;
+    body=top.map((x,i)=>bar(vis(x.token),Math.max(1,(x.logprob-low)/-low*100),x.logprob.toFixed(2),colors[i])).join('');
+  }else{
+    const p=top.map(x=>Math.min(1,Math.exp(x.logprob)));
+    const rest=Math.max(0,1-p.reduce((s,x)=>s+x,0));
+    body=top.map((x,i)=>bar(vis(x.token),p[i]*100,(p[i]*100).toFixed(1)+'%',colors[i])).join('')
+      +bar('other…',rest*100,(rest*100).toFixed(1)+'%','var(--muted)')
+      +`<div style="font-family:var(--mono);font-size:12px;color:var(--accent);margin-top:12px">► Emitted token: <b>"${vis(t.token)}"</b></div>`;
+  }
+  return '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Click an output token to see the choices at that step.</div>'+chips+body;
+}
+
+const content={
+  input:{c:'input',tag:'Step 1 · Input',title:'Raw text input',
+    lead:'Neural networks only work with numbers, so this text must be converted before anything can happen.',
+    viz:()=>badge(true,'your text')+`<div class="vec" style="font-size:14px;white-space:pre-wrap">${esc(S.text)}</div>`,
+    note:'An API call also adds a few formatting tokens around your message.'},
+  tokenize:{c:'input',tag:'Step 2 · Tokenization',title:'Words → token IDs',
+    lead:'The text is split into <em>tokens</em>, each mapped to an integer ID. Leading spaces are part of the token.',
+    viz:()=>!S.tokens?noTok:badge(true,`${nTok()} tokens, o200k_base tokenizer, computed in your browser`)
+      +`<div class="toks">${S.tokens.map(t=>`<span class="chip">"${vis(t.text)}"<span class="id">#${t.id}</span></span>`).join('')}</div>`
+      +(S.out?`<div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:12px">OpenAI billed ${S.out.usage.prompt_tokens} input tokens, including message formatting.</div>`:''),
+    note:'o200k_base is a public OpenAI tokenizer. The newest models may split text slightly differently.'},
+  embed:{c:'input',tag:'Step 3 · Embedding',title:'Tokens → vectors',
+    lead:'Each token becomes a long list of numbers that captures meaning. A model also adds position information.',
+    viz:()=>!S.vecs?need('vectors'):badge(true,`${EMBED_MODEL}, one vector per token (not GPT's internal embeddings)`)
+      +`<div class="toks" style="flex-direction:column;align-items:flex-start;gap:6px">${S.vecs.map((v,i)=>`<div class="vec">"${vis(S.tokens[i].text)}" → [ ${nums(v,4)} … ] ${v.length} dims</div>`).join('')}</div>`,
+    note:'Position is not added to these API vectors.'},
+  layernorm:{c:'norm',tag:'Normalization',title:'Layer Norm',
+    lead:'Each vector is re-centred and scaled to a stable range.',
+    viz:()=>{ if(!S.vecs) return need('the calculation');
+      const v=S.vecs[S.vecs.length-1], n=layerNorm(v);
+      return badge(true,'layer-norm arithmetic on the last token\'s vector')
+        +`<div class="vec">before: mean ${mean(v).toFixed(4)}, σ ${std(v).toFixed(4)}<br>[ ${nums(v,5)} … ]</div><br><div class="vec">after: mean ${Math.abs(mean(n)).toFixed(4)}, σ ${std(n).toFixed(2)}<br>[ ${nums(n,5)} … ]</div>`; },
+    note:'A real model also applies a learned scale and shift.'},
+  attn:{c:'core',tag:'Core compute',title:'Multi-Head Attention',
+    lead:'Each token looks at itself and the tokens before it, and decides how much to use from each.',
+    viz:()=>{ if(!S.vecs) return need('the attention grid');
+      const W=weights(S.vecs), first=Math.max(0,S.tokens.length-12), labels=S.tokens.slice(first);
+      let h=badge(false,'built from embedding similarity; OpenAI does not expose attention')
+        +'<table class="attn"><tr><th></th>'+labels.map(t=>`<th>${vis(t.text)}</th>`).join('')+'</tr>';
+      W.slice(first).forEach((row,i)=>{
+        h+=`<tr><th>${vis(labels[i].text)}</th>`+labels.map((_,j)=>{const v=row[first+j];
+          return v===undefined?'<td></td>':`<td><span class="cell" style="background:rgba(176,108,255,${v.toFixed(2)})">${Math.round(v*100)}</span></td>`}).join('')+'</tr>';
+      });
+      return h+'</table>'+(first?'<div style="font-size:11px;color:var(--muted);margin-top:8px">Showing the last 12 tokens.</div>':''); },
+    note:'Real attention uses learned Query, Key and Value projections across many heads. Rows look only backwards, as in GPT.'},
+  addnorm1:{c:'norm',tag:'Residual + Norm',title:'Add & Norm',
+    lead:'The attention output is added back to its input, then normalized.',
+    viz:()=>{ if(!S.vecs) return need('the calculation');
+      return badge(false,'toy residual step using the grid from the previous stage')+`<div class="vec">last token after add &amp; norm → [ ${nums(layerNorm(lastContext()),6)} … ]</div>`; },
+    note:'These skip connections let transformers stack many layers.'},
+  ffn:{c:'core',tag:'Core compute',title:'Feed-Forward Network',
+    lead:'Each token vector passes through a small two-layer network: expand, activate, compress.',
+    viz:()=>badge(false,`structure only; it runs once for each of your ${nTok()} tokens`)+flow(['vector','→ dense →','4× wider','→ GELU →','4× wider','→ dense →','vector']),
+    note:'GPT\'s weights and layer sizes are not public.'},
+  addnorm2:{c:'norm',tag:'Residual + Norm',title:'Add & Norm',
+    lead:'The feed-forward output is added to its input and normalized. The whole block then repeats many times.',
+    viz:()=>badge(false,'structure only')+flow(['FFN out','+','residual','→','Norm ↻ ×N']),
+    note:'With each repeat the representation is refined.'},
+  finalnorm:{c:'norm',tag:'Normalization',title:'Final Layer Norm',
+    lead:'One more normalization before the hidden state is turned into vocabulary scores. Only the last position predicts the next token.',
+    viz:()=>{ if(!S.vecs) return need('the values');
+      return badge(false,'toy hidden state for the last token')+`<div class="vec">"${vis(S.tokens[S.tokens.length-1].text)}" → [ ${nums(layerNorm(lastContext()),6)} … ]</div>`; },
+    note:'The API does not return hidden states.'},
+  lmhead:{c:'output',tag:'Output',title:'LM Head: scoring the vocabulary',
+    lead:'The model scores every possible next token. The API returns the log-probabilities of the top five.',
+    viz:()=>(S.out?badge(true,`top 5 from ${CHAT_MODEL}`):'')+alternatives('log-probabilities'),
+    note:'Closer to zero means more likely. Raw logits are not exposed.'},
+  softmax:{c:'output',tag:'Output',title:'Softmax → Next Token',
+    lead:'Probabilities sum to 1. One token is emitted, appended to the input, and the loop repeats.',
+    viz:()=>(S.out?badge(true,`probabilities from ${CHAT_MODEL}`):'')+alternatives('probabilities'),
+    note:'Generation is autoregressive: one token at a time.'}
+};
+
+function show(k){
+  current=k;
+  const d=content[k];
+  blks.forEach(b=>b.classList.toggle('active',b.dataset.k===k));
+  detail.innerHTML=`<span class="tag" style="background:${cmap[d.c]}22;color:${cmap[d.c]}">${d.tag}</span>
+    <h2>${d.title}</h2><p class="lead">${d.lead}</p>
+    <div class="viz">${d.viz()}</div><div class="note">${d.note}</div>`;
+}
+detail.addEventListener('click',e=>{
+  const b=e.target.closest('[data-step]');
+  if(b){S.step=+b.dataset.step;show(current);}
+});
+blks.forEach(b=>b.addEventListener('click',()=>show(b.dataset.k)));
+
+/* ---------- OpenAI calls ---------- */
+async function api(path,key,body){
+  const r=await fetch('https://api.openai.com/v1/'+path,{method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(`OpenAI ${r.status}: ${j.error?.message||'request failed'}`);
+  return j;
+}
+function animate(){
+  const order=['input','tokenize','embed','layernorm','attn','addnorm1','ffn','addnorm2','finalnorm','lmhead','softmax'];
   let i=0;
   const tick=()=>{
-    if(i>=order.length){runBtn.disabled=false;outTok.classList.add('show');return;}
-    const k=order[i];
-    show(k);
-    const b=blks.find(x=>x.dataset.k===k);
-    if(b){b.scrollIntoView({block:'nearest'});b.classList.add('done');}
-    i++;
-    setTimeout(tick,820);
+    if(i>=order.length){runBtn.disabled=false;return;}
+    show(order[i]);
+    const b=blks.find(x=>x.dataset.k===order[i]);
+    b.scrollIntoView({block:'nearest'}); b.classList.add('done');
+    i++; timer=setTimeout(tick,820);
   };
   tick();
-});
-
-// reflect custom prompt in the input block label (cosmetic)
-const promptEl=document.getElementById('prompt');
-promptEl.addEventListener('input',()=>{
-  const v=promptEl.value.trim()||'your prompt';
-  const lbl=blks.find(b=>b.dataset.k==='input').querySelector('.t');
-  lbl.textContent='“'+v.slice(0,22)+(v.length>22?'…':'')+'”';
-  content.input.viz=`<div class="vec" style="font-size:14px">"${v}"</div>`;
-});
+}
+async function run(){
+  reset();
+  const mine=version, key=$('apiKey').value.trim(), text=S.text;
+  if(!text.trim()){statusEl.textContent='Type a prompt first.';return;}
+  if(!key){statusEl.textContent='No API key: live stages will stay empty.';animate();return;}
+  if(!S.tokens){statusEl.textContent='Tokenizer did not load. Check your connection and reload.';return;}
+  if(S.tokens.length>60){statusEl.textContent='Please keep the prompt to 60 tokens or fewer for this demo.';return;}
+  runBtn.disabled=true; statusEl.textContent='Calling OpenAI…';
+  try{
+    const [chat,emb]=await Promise.all([
+      api('chat/completions',key,{model:CHAT_MODEL,messages:[{role:'user',content:text}],
+        reasoning_effort:'none',logprobs:true,top_logprobs:5,max_completion_tokens:60}),
+      api('embeddings',key,{model:EMBED_MODEL,input:S.tokens.map(t=>t.text)})
+    ]);
+    if(mine!==version) return;               // prompt changed while waiting
+    const choice=chat.choices[0], logprobs=choice.logprobs?.content;
+    if(!logprobs?.length) throw new Error('The model returned no token probabilities.');
+    S.vecs=emb.data.map(d=>d.embedding);
+    S.out={logprobs,usage:chat.usage};
+    outTok.textContent=choice.message.content+(choice.finish_reason==='length'?' …':'');
+    statusEl.textContent='';
+    animate();
+  }catch(err){
+    if(mine!==version) return;
+    runBtn.disabled=false;
+    statusEl.textContent=err instanceof TypeError?'Could not reach api.openai.com. Check your connection or network policy.':err.message;
+  }
+}
+runBtn.addEventListener('click',run);
+promptEl.addEventListener('input',reset);
+promptEl.addEventListener('keydown',e=>{if(e.key==='Enter'&&!runBtn.disabled)run();});
+reset();
 </script>
 </body>
 </html>
