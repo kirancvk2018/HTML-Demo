@@ -128,6 +128,14 @@
   .statusbar .flash{animation:flash 1s ease-in-out 2}
   @keyframes flash{0%,100%{opacity:1}50%{opacity:.35}}
 
+  .pricing{margin-top:18px;background:#161616;border:1px solid #2d2d2d;border-radius:10px;padding:14px 16px;overflow-x:auto}
+  .pricing h3{margin:0 0 8px;font-size:11.5px;letter-spacing:1px;color:#9a9a9a;text-transform:uppercase}
+  .pricing table{width:100%;border-collapse:collapse;font-size:12px}
+  .pricing th,.pricing td{padding:5px 6px;border-bottom:1px solid #2a2a2a;text-align:left;white-space:nowrap}
+  .pricing tr.sel{background:#0b3a5c}
+  .pricing p{font-size:11px;color:#8a8a8a;line-height:1.5;margin:8px 0 0}
+  .pricing a{color:var(--accent-blue-bright)}
+
   ::-webkit-scrollbar{width:10px;height:10px}
   ::-webkit-scrollbar-thumb{background:#4a4a4a;border-radius:5px}
   ::-webkit-scrollbar-track{background:#1a1a1a}
@@ -162,18 +170,8 @@
     <h4>MODEL</h4>
     <div style="padding:0 14px">
       <select id="modelSel" class="model-select" style="width:100%" onchange="onModelChange()">
-        <optgroup label="Anthropic — Claude">
-          <option value="haiku45">Claude Haiku 4.5 — 200K ctx</option>
-          <option value="sonnet5" selected>Claude Sonnet 5 — 1M ctx</option>
-          <option value="opus48">Claude Opus 4.8 — 1M ctx</option>
-        </optgroup>
-        <optgroup label="OpenAI">
-          <option value="gpt55">GPT-5.5 — 1M ctx</option>
-        </optgroup>
-        <optgroup label="Google">
-          <option value="gemini31pro">Gemini 3.1 Pro — 2M ctx</option>
-        </optgroup>
-      </select>
+        </select>
+      <label style="display:block;margin-top:6px;font-size:10.5px;color:#8a8a8a;line-height:1.4"><input type="checkbox" id="fee" checked onchange="render()"> Cursor Teams/Enterprise fee (+$0.25/M on third-party models)</label>
     </div>
     <div class="sep"></div>
     <h4>PROJECT LOADER</h4>
@@ -182,7 +180,7 @@
       <button class="projbtn" onclick="loadProject('medium')" style="background:#2b2610;color:#e3c88f;border:1px solid #5c4a1c;text-align:left;padding:8px 9px">📁 Medium project<br><span style="font-weight:400;color:#ae9a6f;font-size:10.5px">1,000 files · ~600K tok</span></button>
       <button class="projbtn" onclick="loadProject('large')" style="background:#2b1414;color:#f0a0a0;border:1px solid #5c2323;text-align:left;padding:8px 9px">📁 Large project<br><span style="font-weight:400;color:#c98686;font-size:10.5px">5,000 files · ~3.25M tok</span></button>
     </div>
-    <div class="hint">💡 <b>Teaching tip:</b> pick <b>Claude Haiku 4.5 (200K)</b>, then mash <b>Next Turn</b>. Watch the tape fill and turns get evicted below. Then switch models mid-lesson — notice <b>Session cost</b> climbs turn over turn, because every resend of the history gets billed again as input on each new call.</div>
+    <div class="hint">💡 <b>Teaching tip:</b> pick <b>Composer 2.5 (200K)</b> and load the <b>Medium project</b> to see it overflow, then try the RAG fix. Switch to <b>Haiku 5.5</b>, repeat and press <b>Next Turn</b> to see long-prompt pricing raise the call cost.</div>
   </div>
 
   <div class="editor">
@@ -232,6 +230,23 @@
           <div class="flabel"><span class="x">✕</span> Evicted from context (model can no longer see these)</div>
           <div id="forgottenList"></div>
         </div>
+      </div>
+      <div class="pricing">
+        <h3>Model pricing and context window · checked 14 Dec 2026 · USD per 1M tokens</h3>
+        <table>
+          <thead><tr><th>Provider</th><th>Category</th><th>Model</th><th>Input $</th><th>Output $</th><th>Context</th><th>Long-prompt rate (in / out)</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+<p>* Haiku 5.5: the listed price applies to prompts up to 100K tokens.</p>
+<p>Cursor rows for Claude and GPT are priced as Claude Sonnet 5.5, Claude Opus 5.5 and GPT-6.3 Astra. Included plan usage is not deducted.</p>
+<p>Composer 2.5's 200K context comes from third-party sources; some list other sizes. Its Fast mode is reported as the product default.</p>
+<p>Grok 4.7 Fast is sold through Grok Build only, not the public API. xAI's pages disagree on the long-prompt threshold (200K on the API pricing page, 256K on the Grok Build page); 200K is used here.</p>
+<p>Not modeled: prompt caching, cache writes, batch discounts.</p>
+<p>Sources:
+<a href="https://developers.openai.com/api/docs/pricing">OpenAI</a> ·
+<a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> ·
+<a href="https://docs.grok.com/developers/pricing">xAI</a> ·
+<a href="https://docs.grok.com/build/agents-window/models-and-pricing">Cursor / Grok Build</a></p>
       </div>
     </div>
   </div>
@@ -290,17 +305,53 @@ let turnCount = 0;
 let cumulativeCost = 0;
 let overflowActive = false;
 
-/* Real published per-1M-token pricing (input/output), context window size.
-   Sources: platform.claude.com/docs pricing; anthropic.com/news/claude-sonnet-5;
-   openai.com/index/introducing-gpt-5-5; ai.google.dev/gemini-api/docs/pricing — July 2026. */
-const MODELS = {
-  haiku45:     { label:'Claude Haiku 4.5',  capacity:200000,   inPrice:1.00, outPrice:5.00  },
-  sonnet5:     { label:'Claude Sonnet 5',   capacity:1000000,  inPrice:2.00, outPrice:10.00 }, // intro price thru Aug 31 2026
-  opus48:      { label:'Claude Opus 4.8',   capacity:1000000,  inPrice:5.00, outPrice:25.00 },
-  gpt55:       { label:'GPT-5.5',           capacity:1000000,  inPrice:5.00, outPrice:30.00 },
-  gemini31pro: { label:'Gemini 3.1 Pro',    capacity:2000000,  inPrice:2.00, outPrice:12.00 }  // ≤200K tier rate
-};
-let CUR_MODEL = MODELS.sonnet5;
+/* Pricing and context windows checked 14 Dec 2026. */
+// long: {over, input, output, atOrAbove}
+const oa=(i,o)=>({over:272000,input:i,output:o});
+const xa=(i,o)=>({over:200000,input:i,output:o,atOrAbove:true});
+const M=(provider,cat,name,input,output,ctx,long,third)=>({provider,cat,name,input,output,ctx,long,third});
+const MODELS=[
+M("OpenAI","Fast","GPT-6 Luna",0.10,0.50,1050000,oa(0.20,0.75)),
+M("OpenAI","Balanced","GPT-6.2 Sol",2,10,1050000,oa(4,15)),
+M("OpenAI","Reasoning","GPT-6.3 Astra",8,40,1050000,oa(16,60)),
+M("Claude","Fast","Haiku 5.5",0.10,0.50,1000000,{over:100000,input:0.50,output:2.50}),
+M("Claude","Balanced","Sonnet 5.5",2,10,1000000),
+M("Claude","Reasoning","Opus 5.5",4,20,1000000),
+M("Grok","Fast","Grok 4.7 Fast",4,12,500000,xa(6,18)),
+M("Grok","Balanced","Grok 4.7",2,6,500000,xa(4,12)),
+M("Grok","Reasoning","Grok 4.6",2,6,500000,xa(4,12)),
+M("Cursor","Fast","Composer 2.5",0.50,2.50,200000),
+M("Cursor","Fast","Composer 2.5 (Fast mode)",3,15,200000),
+M("Cursor","Balanced","Claude Sonnet",2,10,1000000,null,true),
+M("Cursor","Reasoning","Claude Opus",4,20,1000000,null,true),
+M("Cursor","Reasoning","GPT reasoning models",8,40,1000000,oa(16,60),true)
+];
+
+MODELS.forEach(m=>{ m.capacity=m.ctx; m.label=(m.provider==='Claude'?'Claude ':'')+m.name+(m.provider==='Cursor'?' (Cursor)':''); });
+const size=n=>n>=1e6?(n/1e6)+'M':(n/1000)+'K';
+(function buildModelList(){
+  const sel=document.getElementById('modelSel');
+  MODELS.forEach((m,i)=>{
+    let g=sel.querySelector(`optgroup[label="${m.provider}"]`);
+    if(!g){ g=document.createElement('optgroup'); g.label=m.provider; sel.appendChild(g); }
+    g.appendChild(new Option(`${m.name.replace(' models','').replace(' (Fast mode)',' Fast')} · ${size(m.ctx)}`, i));
+  });
+  sel.value=4; // Sonnet 5.5
+  document.getElementById('rows').innerHTML=MODELS.map((x,i)=>{
+    const star=x.name==='Haiku 5.5'?'*':'';
+    const long=x.long?`${x.long.atOrAbove?'≥':'>'}${size(x.long.over)}: $${x.long.input} / $${x.long.output}`:'—';
+    return `<tr data-i="${i}"><td>${x.provider}</td><td>${x.cat}</td><td>${x.name}</td><td>${x.input}${star}</td><td>${x.output}${star}</td><td>${size(x.ctx)}</td><td>${long}</td></tr>`;
+  }).join('');
+})();
+let CUR_MODEL = MODELS[4];
+
+/* Rates for one request: long-prompt tier applies to the whole request, plus any Cursor fee */
+function ratesFor(m,inputTok){
+  const L=m.long;
+  const high=!!L && (L.atOrAbove ? inputTok>=L.over : inputTok>L.over);
+  const fee=(m.third && document.getElementById('fee').checked)?0.25:0;
+  return {high, input:(high?L.input:m.input)+fee, output:(high?L.output:m.output)+fee};
+}
 
 /* canned auto-demo prompts — increasing realism/length to show burn */
 const demoQueue = [
@@ -356,7 +407,9 @@ function render(){
   document.getElementById('kReserve').textContent = fmt(RESERVE_TOKENS);
   document.getElementById('kPct').textContent = pct.toFixed(1)+'%';
   document.getElementById('kCost').textContent = '$'+cumulativeCost.toFixed(4);
-  document.getElementById('kRate').textContent = '$'+CUR_MODEL.inPrice.toFixed(2)+' / $'+CUR_MODEL.outPrice.toFixed(2);
+  const now = ratesFor(CUR_MODEL, SYS_TOKENS + used);
+  document.getElementById('kRate').textContent = '$'+now.input.toFixed(2)+' / $'+now.output.toFixed(2)+(now.high?' (long prompt)':'');
+  document.querySelectorAll('#rows tr').forEach(tr=>tr.classList.toggle('sel', MODELS[tr.dataset.i]===CUR_MODEL));
   document.getElementById('tapeCaption').textContent = `${fmt(total)} / ${fmt(CAPACITY)} tokens`;
   document.getElementById('rulerMid').textContent = fmt(Math.round(CAPACITY/2));
   document.getElementById('rulerEnd').textContent = fmt(CAPACITY);
@@ -481,7 +534,8 @@ function runTurn(userText){
     // (unless the provider is caching the repeated prefix).
     const inputTokThisCall = SYS_TOKENS + histBeforeThisCall + uTok;
     const outputTokThisCall = aTok;
-    const callCost = (inputTokThisCall/1e6)*CUR_MODEL.inPrice + (outputTokThisCall/1e6)*CUR_MODEL.outPrice;
+    const r = ratesFor(CUR_MODEL, inputTokThisCall);
+    const callCost = (inputTokThisCall*r.input + outputTokThisCall*r.output)/1e6;
     cumulativeCost += callCost;
     document.getElementById('kLastCost').textContent = '$'+callCost.toFixed(4);
 

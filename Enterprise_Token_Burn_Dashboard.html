@@ -4,30 +4,33 @@
 <head>
 <meta charset="utf-8">
 <title>Enterprise Token Burn Dashboard</title>
-<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <style>
 body{font-family:Arial;background:#0f1117;color:white;margin:20px}
 .card{background:#1c2333;padding:12px;border-radius:10px;margin:8px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 input,select{width:100%;padding:6px}
-.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
 .kpi{background:#182030;padding:10px;border-radius:8px;text-align:center}
 pre{background:#111;padding:10px;border-radius:8px}
 button{padding:10px 20px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid #2c3650;text-align:left}
+.num{text-align:right}
+tr.sel{background:#2a3a5f}
+.note{font-size:13px;color:#aab4cc;line-height:1.5}
+#warn{color:#ffb454;margin:8px}
 </style>
 </head>
 <body>
 
 <h1>Claude Code / Copilot Enterprise Token Burn Simulator</h1>
+<p class="note">Pricing and context windows checked 14 Dec 2026. USD per 1M tokens, standard rates.</p>
 
 <div class="grid">
 <div class="card">Model<br>
-<select id="model">
-<option>Claude Sonnet 4.6</option>
-<option>Claude Opus 4.8</option>
-<option>GPT-5.5</option>
-<option>Gemini 3 Pro</option>
-</select></div>
+<select id="model" onchange="run()"></select>
+<label class="note"><input type="checkbox" id="fee" checked onchange="run()" style="width:auto"> Cursor Teams/Enterprise fee (+$0.25/M on third-party models)</label></div>
 
 <div class="card">Files<br><input id="files" value="100"></div>
 <div class="card">Lines/File<br><input id="lines" value="100"></div>
@@ -47,6 +50,29 @@ button{padding:10px 20px}
 <div class="kpi"><div>Total Billed</div><h2 id="bill"></h2></div>
 <div class="kpi"><div>Total Cost</div><h2 id="cost"></h2></div>
 <div class="kpi"><div>Context Used</div><h2 id="util"></h2></div>
+<div class="kpi"><div>Peak Prompt</div><h2 id="peak"></h2></div>
+</div>
+
+<div id="warn"></div>
+
+<div class="card">
+<h3>Model pricing and context window</h3>
+<table>
+<thead><tr><th>Provider</th><th>Category</th><th>Model</th><th class="num">Input $</th><th class="num">Output $</th><th class="num">Context</th><th>Long-prompt rate (in / out)</th><th class="num">This workload</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<div class="note">
+<p>* Haiku 5.5: the listed price applies to prompts up to 100K tokens.</p>
+<p>Cursor rows for Claude and GPT are priced as Claude Sonnet 5.5, Claude Opus 5.5 and GPT-6.3 Astra. Included plan usage is not deducted.</p>
+<p>Composer 2.5's 200K context comes from third-party sources; some list other sizes. Its Fast mode is reported as the product default.</p>
+<p>Grok 4.7 Fast is sold through Grok Build only, not the public API. xAI's pages disagree on the long-prompt threshold (200K on the API pricing page, 256K on the Grok Build page); 200K is used here.</p>
+<p>Not modeled: prompt caching, cache writes, batch discounts.</p>
+<p>Sources:
+<a style="color:#8ab4ff" href="https://developers.openai.com/api/docs/pricing">OpenAI</a> ·
+<a style="color:#8ab4ff" href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> ·
+<a style="color:#8ab4ff" href="https://docs.grok.com/developers/pricing">xAI</a> ·
+<a style="color:#8ab4ff" href="https://docs.grok.com/build/agents-window/models-and-pricing">Cursor / Grok Build</a></p>
+</div>
 </div>
 
 <div class="card">
@@ -59,15 +85,53 @@ button{padding:10px 20px}
 <div id="chart4"></div>
 
 <script>
-const MODELS={
-"Claude Sonnet 4.6":{input:3,output:15,ctx:1000000},
-"Claude Opus 4.8":{input:5,output:25,ctx:1000000},
-"GPT-5.5":{input:5,output:30,ctx:1000000},
-"Gemini 3 Pro":{input:2,output:12,ctx:1000000}
-};
+// long: {over, input, output, atOrAbove}
+const oa=(i,o)=>({over:272000,input:i,output:o});
+const xa=(i,o)=>({over:200000,input:i,output:o,atOrAbove:true});
+const M=(provider,cat,name,input,output,ctx,long,third)=>({provider,cat,name,input,output,ctx,long,third});
+const MODELS=[
+M("OpenAI","Fast","GPT-6 Luna",0.10,0.50,1050000,oa(0.20,0.75)),
+M("OpenAI","Balanced","GPT-6.2 Sol",2,10,1050000,oa(4,15)),
+M("OpenAI","Reasoning","GPT-6.3 Astra",8,40,1050000,oa(16,60)),
+M("Claude","Fast","Haiku 5.5",0.10,0.50,1000000,{over:100000,input:0.50,output:2.50}),
+M("Claude","Balanced","Sonnet 5.5",2,10,1000000),
+M("Claude","Reasoning","Opus 5.5",4,20,1000000),
+M("Grok","Fast","Grok 4.7 Fast",4,12,500000,xa(6,18)),
+M("Grok","Balanced","Grok 4.7",2,6,500000,xa(4,12)),
+M("Grok","Reasoning","Grok 4.6",2,6,500000,xa(4,12)),
+M("Cursor","Fast","Composer 2.5",0.50,2.50,200000),
+M("Cursor","Fast","Composer 2.5 (Fast mode)",3,15,200000),
+M("Cursor","Balanced","Claude Sonnet",2,10,1000000,null,true),
+M("Cursor","Reasoning","Claude Opus",4,20,1000000,null,true),
+M("Cursor","Reasoning","GPT reasoning models",8,40,1000000,oa(16,60),true)
+];
+
+const sel=document.getElementById('model');
+MODELS.forEach((m,i)=>{
+ let g=sel.querySelector(`optgroup[label="${m.provider}"]`);
+ if(!g){g=document.createElement('optgroup');g.label=m.provider;sel.appendChild(g);}
+ g.appendChild(new Option(`${m.name} (${m.cat})`,i));
+});
+sel.value=4; // Sonnet 5.5
+
+const size=n=>n>=1e6?(n/1e6)+"M":(n/1000)+"K";
+
+// Each request is priced on its own prompt length
+function requestCost(m,input,output){
+ const L=m.long;
+ const high=L && (L.atOrAbove ? input>=L.over : input>L.over);
+ const fee=(m.third && document.getElementById('fee').checked)?0.25:0;
+ return (input*((high?L.input:m.input)+fee)+output*((high?L.output:m.output)+fee))/1000000;
+}
+
+function workloadCost(m,base,output,iters){
+ let history=0,total=0;
+ for(let i=0;i<iters;i++){total+=requestCost(m,base+history,output);history+=output;}
+ return total;
+}
 
 function run(){
-let m=MODELS[document.getElementById('model').value];
+let m=MODELS[sel.value];
 let files=+filesEl.value, lines=+linesEl.value, chars=+charsEl.value;
 let retrieved=+retrievedEl.value, tc=+toolcallsEl.value;
 let output=+outputEl.value, iters=+itersEl.value;
@@ -76,14 +140,15 @@ let repo=(files*lines*chars)/4;
 let ctx=(retrieved*lines*chars)/4;
 let toolTokens=tc*2000;
 
-let history=0,totalCost=0,totalBill=0;
+let history=0,totalCost=0,totalBill=0,peak=0;
 let iter=[],costs=[],burn=[];
 
 for(let i=1;i<=iters;i++){
  let input=ctx+toolTokens+history+6000;
  let billed=input+output;
  totalBill+=billed;
- totalCost+=((input*m.input)+(output*m.output))/1000000;
+ totalCost+=requestCost(m,input,output);
+ peak=Math.max(peak,input);
  history+=output;
  iter.push(i);
  costs.push(totalCost);
@@ -95,6 +160,18 @@ document.getElementById('ctx').innerHTML=Math.round(ctx/1000)+"K";
 document.getElementById('bill').innerHTML=Math.round(totalBill/1000)+"K";
 document.getElementById('cost').innerHTML="$"+totalCost.toFixed(2);
 document.getElementById('util').innerHTML=((ctx/m.ctx)*100).toFixed(1)+"%";
+
+document.getElementById('peak').textContent=Math.round(peak/1000)+"K";
+document.getElementById('warn').textContent=(peak+output>m.ctx)
+ ? `Warning: peak prompt plus output (${Math.round((peak+output)/1000)}K) exceeds the ${size(m.ctx)} context window of ${m.name}. This run would fail or need compaction.`
+ : "";
+
+document.getElementById('rows').innerHTML=MODELS.map((x,i)=>{
+ const star=x.name==="Haiku 5.5"?"*":"";
+ const long=x.long?`${x.long.atOrAbove?"≥":">"}${size(x.long.over)}: $${x.long.input} / $${x.long.output}`:"—";
+ const fits=ctx+toolTokens+6000+output*iters<=x.ctx;
+ return `<tr class="${i==sel.value?'sel':''}"><td>${x.provider}</td><td>${x.cat}</td><td>${x.name}</td><td class="num">${x.input}${star}</td><td class="num">${x.output}${star}</td><td class="num">${size(x.ctx)}</td><td>${long}</td><td class="num">${fits?"$"+workloadCost(x,ctx+toolTokens+6000,output,iters).toFixed(2):"Over context"}</td></tr>`;
+}).join('');
 
 workflow.textContent=`${files} Files
 ↓
@@ -115,6 +192,8 @@ ${Math.round(ctx).toLocaleString()} Tokens
 + Output
 
 = Actual Billing`;
+
+if(!window.Plotly){document.getElementById('chart1').textContent='Charts could not load (chart library blocked or offline). All figures above are still correct.';return;}
 
 Plotly.newPlot('chart1',[{labels:['Retrieved','Tool Calls','History Growth','Output'],
 values:[ctx,toolTokens,history,output],type:'pie'}],
